@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}Bildirishnomalar{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h1 class="mb-4">Bildirishnomalar ({{ nofications.count }} ta)</h1>
+
+    {% if nofications %}
+        <div class="list-group">
+            {% for n in nofications %}
+                <div class="list-group-item {% if not n.read %}list-group-item-info{% endif %}">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1">{{ n.message }}</h6>
+                        <small class="text-muted">{{ n.created_at|date:"d M Y H:i" }}</small>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-info text-center py-5">
+            <h4>Hozircha bildirishnoma yo‘q</h4>
+            <p>Zakaz qabul qilinganda yoki yangi xabar kelganda shu yerda ko‘rinadi.</p>
+        </div>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{% url 'private:dashboard' %}" class="btn btn-secondary">Dashboardga qaytish</a>
+    </div>
+</div>
+{% endblock %}

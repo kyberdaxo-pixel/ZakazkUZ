@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+  :root {
+    --primary: #6366f1;
+    --primary-dark: #4f46e5;
+    --primary-light: #818cf8;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+  }
+
+  .hero {
+    position: relative;
+    min-height: 90vh;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 70%, rgba(255,255,255,0.12) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .hero .container {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    max-width: 900px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.8rem, 8vw, 4.5rem);
+    font-weight: 800;
+    margin-bottom: 1.2rem;
+    letter-spacing: -1px;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  }
+
+  .hero .stats {
+    font-size: 1.3rem;
+    margin: 1.8rem 0 2.5rem;
+    opacity: 0.95;
+    font-weight: 500;
+  }
+
+  .btn-hero {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1rem 2.2rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: white;
+    color: var(--primary-dark);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    text-decoration: none;
+  }
+
+  .btn-hero:hover {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 20px 35px rgba(0,0,0,0.28);
+    background: #f8f9ff;
+  }
+
+  .btn-hero:active {
+    transform: translateY(-1px);
+  }
+
+  .features-section {
+    padding: 120px 0 100px;
+    background: var(--gray-50);
+  }
+
+  .section-title {
+    text-align: center;
+    font-size: 2.6rem;
+    font-weight: 800;
+    margin-bottom: 4rem;
+    color: var(--gray-900);
+    position: relative;
+  }
+
+  .section-title::after {
+    content: '';
+    position: absolute;
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 5px;
+    background: var(--primary);
+    border-radius: 3px;
+  }
+
+  .feature-card {
+    height: 100%;
+    border: none;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    transition: all 0.32s ease;
+    background: white;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-12px);
+    box-shadow: 0 22px 44px rgba(0,0,0,0.14);
+  }
+
+  .feature-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 1.5rem;
+    background: linear-gradient(135deg, var(--primary-light), var(--primary));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 2.1rem;
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+  }
+
+  .feature-card h3 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--gray-900);
+  }
+
+  .feature-card p {
+    color: #4b5563;
+    line-height: 1.7;
+    font-size: 1.05rem;
+  }
+
+  @media (max-width: 768px) {
+    .hero {
+      min-height: 70vh;
+      padding: 100px 0 80px;
+    }
+    .features-section {
+      padding: 80px 0 60px;
+    }
+    .section-title {
+      font-size: 2.2rem;
+    }
+  }
+</style>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="container">
+    <h1>Xush kelibsiz Zakaz.uz ga!</h1>
+    
+    <div class="stats">
+      Jami zakazlar: <strong>{{ total_orders }}</strong> • 
+      Faol ijrochilar: <strong>{{ total_executors }}</strong>
+    </div>
+
+    <a href="{% url 'register' %}" class="btn-hero">
+      <span>Boshlash</span>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+    </a>
+  </div>
+</section>
+
+<!-- ===================== FEATURES ===================== -->
+<section class="features-section">
+  <div class="container">
+    <h2 class="section-title">Nima uchun Zakaz.uz?</h2>
+
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="feature-card text-center p-4 p-lg-5">
+          <div class="feature-icon">ℹ️</div>
+          <h3>Sayt haqida</h3>
+          <p>Buyurtma beruvchilar va professional ijrochilarni bir joyda bog'laydigan zamonaviy platforma.</p>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="feature-card text-center p-4 p-lg-5">
+          <div class="feature-icon">⚡</div>
+          <h3>Qanday ishlaydi?</h3>
+          <p>1. Tez ro‘yxatdan o‘ting<br>2. Zakaz yarating yoki tanlang<br>3. Natijani qabul qilib oling</p>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="feature-card text-center p-4 p-lg-5">
+          <div class="feature-icon">🏆</div>
+          <h3>Bizning afzalliklar</h3>
+          <p>Tezkor bajarish • Ishonchli to‘lovlar • Qulay interfeys • 24/7 qo‘llab-quvvatlash</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

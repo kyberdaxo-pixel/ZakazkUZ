@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ order.title }} - Batafsil{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h1 class="mb-4">{{ order.title }}</h1>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <p><strong>Tavsif:</strong> {{ order.description|linebreaksbr }}</p>
+            <hr>
+            <p><strong>Narx:</strong> {{ order.price }} so'm</p>
+            <p><strong>Status:</strong> 
+                <span class="badge {% if order.status == 'open' %}bg-warning text-dark{% elif order.status == 'in_progress' %}bg-info{% else %}bg-success{% endif %}">
+                    {{ order.status }}
+                </span>
+            </p>
+            <p><strong>Zakaz beruvchi:</strong> {{ order.client.username }}</p>
+            {% if order.executor %}
+                <p><strong>Ijrochi:</strong> {{ order.executor.username }}</p>
+            {% else %}
+                <p><strong>Ijrochi hali tanlanmagan</strong></p>
+            {% endif %}
+            <p><strong>Yaratilgan:</strong> {{ order.created_at|date:"d M Y H:i" }}</p>
+        </div>
+    </div>
+
+    {% if can_chat %}
+        <h3>Chat (faqat siz va ijrochi uchun)</h3>
+        <div class="border rounded p-3 mb-4 bg-light" style="max-height: 450px; overflow-y: auto;" id="chat-box">
+            {% for msg in chat_messages %}
+                <div class="mb-3 {% if msg.sender == user %}text-end{% else %}text-start{% endif %}">
+                    <div class="d-inline-block p-3 rounded {% if msg.sender == user %}bg-primary text-white{% else %}bg-white border{% endif %}">
+                        <strong>{{ msg.sender.username }}</strong><br>
+                        {{ msg.text|linebreaksbr }}
+                        <small class="text-muted d-block mt-1">{{ msg.created_at|date:"H:i d.m.Y" }}</small>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-center text-muted py-5">Hozircha xabar yo'q. Birinchi bo'lib yozing!</p>
+            {% endfor %}
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="input-group">
+                <input type="text" name="text" class="form-control" placeholder="Xabar yozing..." required autofocus>
+                <button type="submit" class="btn btn-primary">Yuborish</button>
+            </div>
+        </form>
+    {% else %}
+        <div class="alert alert-secondary">
+            <strong>Chat faqat zakaz beruvchi va ijrochi uchun mavjud.</strong><br>
+            Agar siz zakazning bir tomoni bo'lsangiz, kirish orqali chat ochiladi.
+        </div>
+    {% endif %}
+
+    <div class="mt-5">
+        <a href="{% url 'private:dashboard' %}" class="btn btn-outline-secondary">Dashboardga qaytish</a>
+        <a href="{% url 'landing' %}" class="btn btn-outline-primary ms-2">Bosh sahifaga</a>
+    </div>
+</div>
+
+<script>
+// Chatni pastga surish
+document.addEventListener("DOMContentLoaded", function() {
+    const chatBox = document.getElementById("chat-box");
+    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+});
+</script>
+{% endblock %}
