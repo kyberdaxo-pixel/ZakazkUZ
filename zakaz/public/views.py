@@ -1,134 +1,348 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, authenticate, logout
-from django.contrib.auth.forms import UserCreationForm
+import re
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
-from public.models import Nofications, Profile, Order, Review  # Modellar publicda
-from django.db.models import Avg
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
-from .models import Message
-from .models import Nofications, Message, Order  # ← Notification ni ham qo'shing
-def order_detail(request, pk):
-    order = get_object_or_404(Order, pk=pk)
-    
-    # Chat faqat zakazning client yoki executorlari uchun mavjud
-    can_chat = request.user.is_authenticated and (request.user == order.client or request.user == order.executor)
-    
-    # Chat xabarlari (agar ruxsat bo‘lsa ko‘rsatiladi)
-    chat_messages = Message.objects.filter(order=order).order_by('created_at') if can_chat else []
-    
-    if request.method == 'POST' and can_chat:
-        text = request.POST.get('text', '').strip()
-        if text:
-            # Yangi xabar yaratish
-            Message.objects.create(
-                order=order,
-                sender=request.user,
-                text=text
-            )
-            
-            # Bildirishnoma qarshi tomonga yuborish
-            recipient = None
-            if request.user == order.client:
-                recipient = order.executor
-            elif request.user == order.executor:
-                recipient = order.client
-            
-            if recipient:
-                Nofications.objects.create(
-                    user=recipient,
-                    message=f'Zakaz "{order.title}" da yangi xabar: {request.user.username} yozdi'
-                )
-                messages.success(request, "Xabar yuborildi! Bildirishnoma jo‘natildi.")
-            else:
-                messages.warning(request, "Qarshi tomon hali aniqlanmagan (executor/client yo‘q)")
-            
-            return redirect('order_detail', pk=pk)
-    
-    context = {
-        'order': order,
-        'chat_messages': chat_messages,
-        'can_chat': can_chat,
-    }
-    return render(request, 'order_detail.html', context)
+from django.db.models import Avg, Count, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
+
+from .models import Message, Notification, Order, Profile, Review
+
+USERNAME_RE = re.compile(r"^[\w.@+-]{3,150}$")
+
+
+def notify(user, message, link=""):
+    """Foydalanuvchiga bildirishnoma yaratadi."""
+    if user is None:
+        return
+    Notification.objects.create(user=user, message=message, link=link)
+
+
 def landing(request):
-    total_orders = Order.objects.count()
-    total_executors = Profile.objects.filter(role='executor').count()
-    context = {
-        'total_orders': total_orders,
-        'total_executors': total_executors,
+    """Bosh sahifa — statistika, ijrochilar va ochiq zakazlar."""
+    stats = {
+        "total_orders": Order.objects.count(),
+        "total_executors": Profile.objects.filter(
+            role=Profile.Role.EXECUTOR
+        ).count(),
+        "completed_orders": Order.objects.filter(
+            status=Order.Status.COMPLETED
+        ).count(),
     }
-    return render(request, 'landing.html', context)  # ← loyiha templates
+
+    top_executors = (
+        Profile.objects.filter(role=Profile.Role.EXECUTOR)
+        .annotate(
+            completed=Count(
+                "user__executor_orders",
+                filter=Q(user__executor_orders__status=Order.Status.COMPLETED),
+                distinct=True,
+            ),
+            avg_rating=Avg(
+                "user__executor_orders__review__rating", distinct=True
+            ),
+        )
+        .order_by("-rating", "-completed")[:4]
+    )
+
+    latest_orders = (
+        Order.objects.filter(status=Order.Status.OPEN)
+        .select_related("client")
+        .order_by("-created_at")[:6]
+    )
+
+    context = {
+        "stats": stats,
+        "top_executors": top_executors,
+        "latest_orders": latest_orders,
+    }
+    return render(request, "landing.html", context)
+
 
 def register(request):
-    if request.method == 'POST':
-        form = UserCreationForm(request.POST)
-        role = request.POST.get('role')
-        if form.is_valid() and role:
-            user = form.save()
-            Profile.objects.create(user=user, role=role)
-            login(request, user)
-            return redirect('private:dashboard')
+    """Yangi foydalanuvchi ro'yxatdan o'tkazadi."""
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "")
+        password2 = request.POST.get("password2", "")
+        role = request.POST.get("role", "")
+
+        if not USERNAME_RE.match(username):
+            messages.error(
+                request,
+                "Username 3–150 belgidan iborat bo'lib, faqat harf, raqam va . @ + - _ "
+                "belgilarini olishi mumkin.",
+            )
+        elif User.objects.filter(username__iexact=username).exists():
+            messages.error(request, "Bu username band. Boshqa nom tanlang.")
+        elif len(password) < 8:
+            messages.error(request, "Parol kamida 8 ta belgidan iborat bo'lishi kerak.")
+        elif password != password2:
+            messages.error(request, "Parollar mos kelmadi.")
+        elif role not in Profile.Role.values:
+            messages.error(request, "Iltimos, rolni tanlang.")
         else:
-            messages.error(request, 'Rol tanlanmagan yoki forma xato')
-    else:
-        form = UserCreationForm()
-    return render(request, 'register.html', {'form': form})
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+            )
+            # Signal allaqachon profil yaratgan bo'lishi mumkin — rolni yangilaymiz.
+            Profile.objects.update_or_create(
+                user=user, defaults={"role": role}
+            )
+            login(request, user)
+            messages.success(
+                request,
+                f"Xush kelibsiz, {user.username}! Hisobingiz tayyor.",
+            )
+            return redirect("private:dashboard")
+
+        return render(
+            request,
+            "register.html",
+            {
+                "form_data": {
+                    "username": username,
+                    "email": email,
+                    "role": role,
+                }
+            },
+        )
+
+    return render(request, "register.html")
+
 
 def user_login(request):
-    if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
+    """Foydalanuvchini tizimga kiritadi."""
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
         user = authenticate(request, username=username, password=password)
+
         if user is not None:
-            login(request, user)
-            return redirect('private:dashboard')
+            if not user.is_active:
+                messages.error(request, "Hisobingiz faol emas.")
+            else:
+                login(request, user)
+                next_url = request.POST.get("next") or request.GET.get("next")
+                if next_url and url_has_allowed_host_and_scheme(
+                    next_url, allowed_hosts={request.get_host()}
+                ):
+                    return redirect(next_url)
+                messages.success(request, f"Xush kelibsiz, {user.username}!")
+                return redirect("private:dashboard")
         else:
-            messages.error(request, 'Xato login yoki parol')
-    return render(request, 'login.html')
+            messages.error(request, "Username yoki parol noto'g'ri.")
 
+    return render(
+        request,
+        "login.html",
+        {"next": request.GET.get("next", "")},
+    )
+
+
+@require_POST
 def user_logout(request):
+    """Tizimdan chiqaradi."""
     logout(request)
-    return redirect('landing')
+    messages.success(request, "Hisobingizdan chiqdingiz.")
+    return redirect("public:landing")
+
 
 def public_profile(request, username):
-    user = get_object_or_404(User, username=username)
-    profile = get_object_or_404(Profile, user=user)
-    completed_orders = Order.objects.filter(executor=user, status='completed').count()
-    reviews = Review.objects.filter(order__executor=user).order_by('-created_at')
-    average_rating = reviews.aggregate(Avg('rating'))['rating__avg'] or 0.0
-    context = {
-        'profile': profile,
-        'completed_orders': completed_orders,
-        'reviews': reviews,
-        'average_rating': round(average_rating, 1),
-    }
-    return render(request, 'public_profile.html', context)
+    """Ijrochi yoki mijozning ochiq profili."""
+    profile = get_object_or_404(
+        Profile.objects.select_related("user"), user__username=username
+    )
+    user = profile.user
 
-# ... Oldingi funksiyalar
+    completed_orders = Order.objects.filter(
+        executor=user, status=Order.Status.COMPLETED
+    ).count()
+    reviews = (
+        Review.objects.filter(order__executor=user)
+        .select_related("order", "reviewer")
+        .order_by("-created_at")
+    )
+    average_rating = reviews.aggregate(value=Avg("rating"))["value"] or 0
 
-def public_profile(request, username):
-    user = get_object_or_404(User, username=username)
-    profile = get_object_or_404(Profile, user=user)
-    completed_orders = Order.objects.filter(executor=user, status='completed').count()
-    reviews = Review.objects.filter(order__executor=user).order_by('-created_at')
-    average_rating = reviews.aggregate(Avg('rating'))['rating__avg'] or 0.0
-    
-    if request.method == 'POST' and request.user.is_authenticated and request.user.profile.role == 'client':
-        title = request.POST['title']
-        description = request.POST['description']
-        price = request.POST['price']
-        new_order = Order.objects.create(title=title, description=description, price=price, client=request.user)
-        new_order.executor = user  # Avtomatik executor sifatida belgilash (agar xohlasangiz)
-        new_order.status = 'open'
-        new_order.save()
-        messages.success(request, 'Yangi zakaz berildi')
-        return redirect('public_profile', username=username)
-    
+    can_create_order = (
+        request.user.is_authenticated
+        and request.user.profile.is_client
+        and request.user != user
+        and profile.is_executor
+    )
+
+    if request.method == "POST":
+        if not request.user.is_authenticated:
+            return redirect("public:login")
+        if not request.user.profile.is_client:
+            messages.error(request, "Faqat zakaz beruvchilar buyurtma bera oladi.")
+        elif request.user == user:
+            messages.error(request, "O'zingizga buyurtma bera olmaysiz.")
+        else:
+            title = request.POST.get("title", "").strip()
+            description = request.POST.get("description", "").strip()
+            raw_price = request.POST.get("price", "").replace(" ", "")
+            try:
+                price = Decimal(raw_price)
+                if price <= 0:
+                    raise InvalidOperation
+            except (InvalidOperation, ValueError):
+                messages.error(request, "Narxni to'g'ri kiriting.")
+            else:
+                if not title or not description:
+                    messages.error(request, "Sarlavha va tavsifni to'ldiring.")
+                else:
+                    order = Order.objects.create(
+                        title=title,
+                        description=description,
+                        price=price,
+                        client=request.user,
+                        executor=user,
+                        status=Order.Status.IN_PROGRESS,
+                    )
+                    notify(
+                        user,
+                        f"Sizga yangi buyurtma keldi: “{order.title}”",
+                        f"/private/order/{order.pk}/",
+                    )
+                    messages.success(
+                        request,
+                        "Buyurtma yuborildi. Ijrochi siz bilan bog'lanadi.",
+                    )
+                    return redirect("private:order_detail", pk=order.pk)
+
     context = {
-        'profile': profile,
-        'completed_orders': completed_orders,
-        'reviews': reviews,
-        'average_rating': round(average_rating, 1),
-        'can_create_order': request.user.is_authenticated and request.user.profile.role == 'client'
+        "profile": profile,
+        "completed_orders": completed_orders,
+        "reviews": reviews,
+        "average_rating": round(average_rating, 1),
+        "can_create_order": can_create_order,
     }
-    return render(request, 'public_profile.html', context)
+    return render(request, "public_profile.html", context)
+
+
+def order_detail(request, pk):
+    """Zakaz tafsilotlari, ichki chat va baholash."""
+    order = get_object_or_404(
+        Order.objects.select_related("client", "executor"), pk=pk
+    )
+
+    is_authenticated = request.user.is_authenticated
+    is_participant = is_authenticated and request.user in (
+        order.client,
+        order.executor,
+    )
+    is_staff = is_authenticated and (
+        request.user.is_superuser or request.user.is_staff
+    )
+    can_chat = is_participant or is_staff
+
+    review = Review.objects.filter(order=order).select_related("reviewer").first()
+    chat_messages = (
+        Message.objects.filter(order=order).select_related("sender").order_by(
+            "created_at"
+        )
+        if can_chat
+        else []
+    )
+
+    if request.method == "POST" and is_authenticated:
+        action = request.POST.get("action", "message")
+
+        if action == "message" and can_chat:
+            text = request.POST.get("text", "").strip()
+            if text:
+                Message.objects.create(
+                    order=order, sender=request.user, text=text
+                )
+                recipient = (
+                    order.executor
+                    if request.user == order.client
+                    else order.client
+                )
+                notify(
+                    recipient,
+                    f'Zakaz "{order.title}" bo\'yicha yangi xabar: '
+                    f"{request.user.username}",
+                    f"/private/order/{order.pk}/",
+                )
+                messages.success(request, "Xabar yuborildi.")
+            else:
+                messages.error(request, "Xabar matni bo'sh bo'lishi mumkin emas.")
+            return redirect("private:order_detail", pk=order.pk)
+
+        if action == "review" and request.user == order.client:
+            if not order.is_completed:
+                messages.error(
+                    request, "Faqat yakunlangan zakazni baholash mumkin."
+                )
+            elif review:
+                messages.warning(request, "Bu zakaz allaqachon baholangan.")
+            else:
+                try:
+                    rating = int(request.POST.get("rating", ""))
+                    if rating < 1 or rating > 5:
+                        raise ValueError
+                except ValueError:
+                    messages.error(request, "Bahoni 1 dan 5 gacha tanlang.")
+                else:
+                    comment = request.POST.get("comment", "").strip()
+                    Review.objects.create(
+                        order=order,
+                        reviewer=request.user,
+                        rating=rating,
+                        comment=comment,
+                    )
+                    if order.executor:
+                        order.executor.profile.recalculate_rating()
+                        notify(
+                            order.executor,
+                            f'Zakaz "{order.title}" uchun yangi sharh: '
+                            f"{rating}/5",
+                            f"/profile/{request.user.username}/",
+                        )
+                    messages.success(request, "Sharhingiz uchun rahmat!")
+            return redirect("private:order_detail", pk=order.pk)
+
+    can_accept = (
+        is_authenticated
+        and request.user.profile.is_executor
+        and order.is_open
+        and order.executor is None
+    )
+    can_reject = (
+        is_authenticated
+        and request.user == order.executor
+        and order.status == Order.Status.IN_PROGRESS
+    )
+    can_complete = (
+        is_authenticated
+        and request.user == order.executor
+        and order.status == Order.Status.IN_PROGRESS
+    )
+    can_review = (
+        is_authenticated
+        and request.user == order.client
+        and order.is_completed
+        and review is None
+    )
+
+    context = {
+        "order": order,
+        "chat_messages": chat_messages,
+        "can_chat": can_chat,
+        "is_participant": is_participant,
+        "can_accept": can_accept,
+        "can_reject": can_reject,
+        "can_complete": can_complete,
+        "can_review": can_review,
+        "review": review,
+    }
+    return render(request, "order_detail.html", context)

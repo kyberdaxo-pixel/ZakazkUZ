@@ -1,3 +1,1 @@
-from django.test import TestCase
-
-# Create your tests here.
+# Private ilovasi uchun testlar public/tests.py ichida.

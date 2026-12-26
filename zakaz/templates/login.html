@@ -1,31 +1,97 @@
 {% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}Kirish — Zakaz.uz{% endblock %}
 
 {% block content %}
-    <div class="container my-5">
+<section class="auth-wrap">
+    <div class="container">
         <div class="row justify-content-center">
-            <div class="col-md-6">
-                <div class="card p-4">
-                    <h3 class="text-center">Kirish</h3>
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-danger">{{ message }}</div>
-                        {% endfor %}
-                    {% endif %}
-                    <form method="post">
-                        {% csrf_token %}
-                        <div class="mb-3">
-                            <label class="form-label">Username/Email</label>
-                            <input type="text" name="username" class="form-control" required>
+            <div class="col-lg-10 col-xl-9">
+                <div class="auth-shell fade-up">
+                    <aside class="auth-aside">
+                        <div>
+                            <a class="brand" href="{% url 'public:landing' %}">
+                                <span class="brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>
+                                <span class="brand-text">Zakaz<span>.uz</span></span>
+                            </a>
+
+                            <h2>Qaytib kelganingizdan<br> mamnunmiz!</h2>
+                            <p>Hisobingizga kiring va zakazlaringizni boshqarishni
+                                davom ettiring.</p>
+
+                            <ul class="auth-list">
+                                <li><i class="bi bi-check-lg"></i> Barcha zakazlaringiz bir joyda</li>
+                                <li><i class="bi bi-check-lg"></i> Ijrochilar bilan tezkor chat</li>
+                                <li><i class="bi bi-check-lg"></i> Bildirishnomalar va yangiliklar</li>
+                            </ul>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Parol</label>
-                            <input type="password" name="password" class="form-control" required>
+
+                        <div class="auth-aside-foot">
+                            <i class="bi bi-shield-lock"></i>
+                            Ma'lumotlaringiz shifrlangan holda saqlanadi
                         </div>
-                        <button type="submit" class="btn btn-primary w-100">Kirish</button>
-                    </form>
-                    <p class="text-center mt-3">Hisobingiz yo'qmi? <a href="{% url 'register' %}">Ro'yxatdan o'ting</a></p>
+                    </aside>
+
+                    <div class="auth-main">
+                        <h1>Hisobingizga kiring</h1>
+                        <p class="auth-sub">Username va parolingizni kiriting.</p>
+
+                        <form method="post" action="{% url 'public:login' %}" class="auth-form" novalidate>
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ next }}">
+
+                            <div class="mb-3">
+                                <label for="id_username" class="form-label">Username</label>
+                                <div class="input-icon">
+                                    <i class="bi bi-person"></i>
+                                    <input type="text" name="username" id="id_username" class="form-control"
+                                           placeholder="masalan: xalilulloh" autocomplete="username" required autofocus>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_password" class="form-label">Parol</label>
+                                <div class="input-icon">
+                                    <i class="bi bi-lock"></i>
+                                    <input type="password" name="password" id="id_password" class="form-control"
+                                           placeholder="Parolingiz" autocomplete="current-password" required>
+                                    <button type="button" class="password-toggle" data-password-toggle="#id_password" aria-label="Parolni ko'rsatish">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mb-4">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" value="1" id="id_remember" name="remember">
+                                    <label class="form-check-label small text-muted-2" for="id_remember">Eslab qolish</label>
+                                </div>
+                                <span class="small text-muted-2">Xavfsiz kirish</span>
+                            </div>
+
+                            <button type="submit" class="btn btn-red btn-lg w-100 btn-icon">
+                                <i class="bi bi-box-arrow-in-right"></i> Kirish
+                            </button>
+                        </form>
+
+                        <p class="auth-alt">
+                            Hisobingiz yo'qmi?
+                            <a href="{% url 'public:register' %}">Ro'yxatdan o'ting</a>
+                        </p>
+
+                        <div class="demo-box">
+                            <strong><i class="bi bi-incognito"></i> Demo hisoblar</strong>
+                            <div class="d-grid gap-1">
+                                <span>Superuser: <code>xalilulloh</code> / <code>xalilulloh.2010</code></span>
+                                <span>Mijoz: <code>aziza</code> / <code>aziza123</code></span>
+                                <span>Ijrochi: <code>jasur</code> / <code>jasur123</code></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+</section>
 {% endblock %}

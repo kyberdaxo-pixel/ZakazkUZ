@@ -1,31 +1,62 @@
 {% extends 'base.html' %}
+{% load static i18n humanize %}
 
-{% block title %}Bildirishnomalar{% endblock %}
+{% block title %}Bildirishnomalar — Zakaz.uz{% endblock %}
 
 {% block content %}
-<div class="container my-5">
-    <h1 class="mb-4">Bildirishnomalar ({{ nofications.count }} ta)</h1>
+<div class="container py-5">
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><i class="bi bi-bell"></i> Bildirishnomalar</span>
+            <h1 class="page-title">Siz uchun yangiliklar</h1>
+            <p class="page-subtitle">
+                {% if unread_count %}
+                    {{ unread_count }} ta yangi bildirishnoma bor. Sahifa ochilganda
+                    hammasi o'qilgan deb belgilanadi.
+                {% else %}
+                    Barcha bildirishnomalar o'qilgan.
+                {% endif %}
+            </p>
+        </div>
+        <div class="page-actions">
+            <a href="{% url 'private:dashboard' %}" class="btn btn-outline-red btn-icon">
+                <i class="bi bi-arrow-left"></i> Boshqaruv
+            </a>
+        </div>
+    </div>
 
-    {% if nofications %}
-        <div class="list-group">
-            {% for n in nofications %}
-                <div class="list-group-item {% if not n.read %}list-group-item-info{% endif %}">
-                    <div class="d-flex w-100 justify-content-between">
-                        <h6 class="mb-1">{{ n.message }}</h6>
-                        <small class="text-muted">{{ n.created_at|date:"d M Y H:i" }}</small>
+    {% if notifications %}
+        <div class="notif-list">
+            {% for n in notifications %}
+                <div class="notif-item {% if n.was_unread %}unread{% endif %}">
+                    <span class="notif-icon">
+                        <i class="bi {% if 'xabar' in n.message|lower %}bi-chat-dots{% elif 'bajarildi' in n.message|lower %}bi-check-circle{% elif 'sharh' in n.message|lower %}bi-star{% else %}bi-bell{% endif %}"></i>
+                    </span>
+                    <div class="notif-body">
+                        <p>{{ n.message }}</p>
+                        <small><i class="bi bi-clock"></i> {{ n.created_at|date:"d.m.Y H:i" }}</small>
                     </div>
+                    {% if n.was_unread %}
+                        <span class="notif-new">Yangi</span>
+                    {% endif %}
+                    {% if n.link %}
+                        <a href="{{ n.link }}" class="btn btn-outline-red btn-sm" aria-label="Ochish">
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>
     {% else %}
-        <div class="alert alert-info text-center py-5">
-            <h4>Hozircha bildirishnoma yo‘q</h4>
-            <p>Zakaz qabul qilinganda yoki yangi xabar kelganda shu yerda ko‘rinadi.</p>
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-bell-slash"></i></div>
+            <h3>Hozircha bildirishnoma yo'q</h3>
+            <p>Zakaz qabul qilinganda, yangi xabar kelganda yoki ish yakunlanganda
+                shu yerda ko'rinadi.</p>
+            <a href="{% url 'private:dashboard' %}" class="btn btn-red">
+                <i class="bi bi-grid-1x2"></i> Boshqaruvga o'tish
+            </a>
         </div>
     {% endif %}
-
-    <div class="mt-4">
-        <a href="{% url 'private:dashboard' %}" class="btn btn-secondary">Dashboardga qaytish</a>
-    </div>
 </div>
 {% endblock %}
