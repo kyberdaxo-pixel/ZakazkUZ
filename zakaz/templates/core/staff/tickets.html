@@ -1,0 +1,44 @@
+{% extends 'core/staff/base.html' %}
+{% block staff_content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow"><i class="bi bi-life-preserver"></i> Qo'llab-quvvatlash</span>
+        <h1 class="page-title">Ticketlar</h1>
+    </div>
+</div>
+
+<div class="profile-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>#</th><th>Mavzu</th><th>Foydalanuvchi</th><th>Muhimlik</th><th>Holat</th><th>Mas'ul</th><th>Amallar</th></tr></thead>
+            <tbody>
+            {% for ticket in tickets %}
+                <tr>
+                    <td>{{ ticket.pk }}</td>
+                    <td><a href="{% url 'core:ticket_detail' ticket.pk %}">{{ ticket.subject }}</a></td>
+                    <td>{{ ticket.user.username }}</td>
+                    <td>{{ ticket.get_priority_display }}</td>
+                    <td><span class="status-pill status-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+                    <td>{{ ticket.assigned_to.username|default:"—" }}</td>
+                    <td>
+                        <form method="post" class="d-flex gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="ticket_id" value="{{ ticket.pk }}">
+                            <select name="status" class="form-select form-select-sm">
+                                <option value="open" {% if ticket.status == 'open' %}selected{% endif %}>Ochiq</option>
+                                <option value="pending" {% if ticket.status == 'pending' %}selected{% endif %}>Kutilmoqda</option>
+                                <option value="resolved" {% if ticket.status == 'resolved' %}selected{% endif %}>Hal qilindi</option>
+                                <option value="closed" {% if ticket.status == 'closed' %}selected{% endif %}>Yopiq</option>
+                            </select>
+                            <button class="btn btn-red btn-sm" type="submit">Saqlash</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted-2 py-4">Ticketlar yo'q.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

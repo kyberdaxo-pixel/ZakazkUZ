@@ -28,13 +28,10 @@
         <a href="{% url 'public:order_detail' order.pk %}" class="btn btn-outline-red btn-sm">
             Batafsil <i class="bi bi-arrow-right"></i>
         </a>
-        {% if user.is_authenticated and user.profile.is_executor and order.is_open and not order.executor %}
-            <form method="post" action="{% url 'private:order_accept' order.pk %}" data-confirm="Bu zakazni qabul qilasizmi?">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-red btn-sm">
-                    <i class="bi bi-check2"></i> Qabul
-                </button>
-            </form>
+        {% if user.is_authenticated and user.profile.is_worker and order.is_open and not order.executor and user != order.client %}
+            <a href="{% url 'public:order_detail' order.pk %}" class="btn btn-red btn-sm">
+                <i class="bi bi-hand-index-thumb"></i> Taklif
+            </a>
         {% endif %}
     </div>
 </article>

@@ -18,7 +18,7 @@
         <div class="page-actions">
             <a href="{% url 'private:notifications' %}" class="btn btn-outline-red btn-icon">
                 <i class="bi bi-bell"></i> Bildirishnomalar
-                {% if stats.unread %}<span class="badge text-bg-danger rounded-pill">{{ stats.unread }}</span>{% endif %}
+                {% if stats.unread %}<span class="badge text-bg-dark rounded-pill">{{ stats.unread }}</span>{% endif %}
             </a>
             {% if profile.is_client %}
                 <a href="{% url 'private:create_order' %}" class="btn btn-red btn-icon">
@@ -52,12 +52,19 @@
             </div>
         </div>
         <div class="stat-card">
-            <span class="stat-icon amber"><i class="bi bi-bell"></i></span>
+            <span class="stat-icon amber"><i class="bi bi-exclamation-triangle"></i></span>
             <div>
-                <div class="stat-label">Yangi xabarlar</div>
-                <div class="stat-value">{{ stats.unread }}</div>
+                <div class="stat-label">Nizomda</div>
+                <div class="stat-value">{{ stats.disputed }}</div>
             </div>
         </div>
+        <a href="{% url 'core:wallet' %}" class="stat-card text-reset">
+            <span class="stat-icon red"><i class="bi bi-wallet2"></i></span>
+            <div>
+                <div class="stat-label">Hamyon balansi</div>
+                <div class="stat-value" style="font-size:1.1rem;">{{ stats.balance|floatformat:0|intcomma }}</div>
+            </div>
+        </a>
     </div>
 
     <!-- Filtrlar -->
@@ -74,7 +81,10 @@
                     <option value="">Barchasi</option>
                     <option value="open" {% if filters.status == 'open' %}selected{% endif %}>Ochiq</option>
                     <option value="in_progress" {% if filters.status == 'in_progress' %}selected{% endif %}>Jarayonda</option>
+                    <option value="delivered" {% if filters.status == 'delivered' %}selected{% endif %}>Topshirilgan</option>
                     <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Bajarilgan</option>
+                    <option value="disputed" {% if filters.status == 'disputed' %}selected{% endif %}>Nizomda</option>
+                    <option value="cancelled" {% if filters.status == 'cancelled' %}selected{% endif %}>Bekor qilingan</option>
                 </select>
             </div>
             <div class="col-6 col-md-2">
@@ -118,7 +128,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h5 mb-0">Zakazlar <span class="text-muted-2 fw-normal">({{ page_obj.paginator.count }})</span></h2>
         {% if profile.is_executor %}
-            <span class="small text-muted-2"><i class="bi bi-info-circle"></i> Ochiq zakazlarni qabul qilishingiz mumkin</span>
+            <span class="small text-muted-2"><i class="bi bi-info-circle"></i> Ochiq zakazlarga taklif (bid) yuborishingiz mumkin</span>
         {% endif %}
     </div>
 

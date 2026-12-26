@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Ticket #{{ ticket.pk }} — Zakaz.uz{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 900px;">
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><i class="bi bi-life-preserver"></i> Ticket #{{ ticket.pk }}</span>
+            <h1 class="page-title">{{ ticket.subject }}</h1>
+            <p class="page-subtitle">{{ ticket.user.username }} • {{ ticket.created_at|date:"d.m.Y H:i" }}</p>
+        </div>
+        <span class="status-pill status-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="chat-card">
+                <div class="chat-box" id="chatBox">
+                    {% for msg in ticket_messages %}
+                        <div class="chat-row {% if msg.sender == user %}mine{% endif %}">
+                            <span class="avatar avatar-sm">{{ msg.sender.profile.initials }}</span>
+                            <div>
+                                <div class="chat-bubble">
+                                    {% if msg.is_internal %}<span class="badge text-bg-dark mb-1">Ichki izoh</span><br>{% endif %}
+                                    <p>{{ msg.message }}</p>
+                                    <div class="chat-meta"><span>{{ msg.sender.username }}</span><span>·</span><span>{{ msg.created_at|date:"H:i d.m.Y" }}</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <form method="post" class="chat-form">
+                    {% csrf_token %}
+                    {% if is_support %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="internal" id="internal">
+                            <label class="form-check-label small" for="internal">Ichki izoh (foydalanuvchi ko'rmaydi)</label>
+                        </div>
+                    {% endif %}
+                    <div class="input-group">
+                        <input type="text" name="message" class="form-control" placeholder="Xabar yozing..." required>
+                        <button class="btn btn-red" type="submit"><i class="bi bi-send"></i> Yuborish</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            {% if is_support %}
+                <div class="side-card">
+                    <h3><i class="bi bi-sliders"></i> Ticket boshqaruvi</h3>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="message" value="">
+                        <div class="mb-3">
+                            <label class="form-label">Holat</label>
+                            <select name="status" class="form-select">
+                                <option value="open" {% if ticket.status == 'open' %}selected{% endif %}>Ochiq</option>
+                                <option value="pending" {% if ticket.status == 'pending' %}selected{% endif %}>Kutilmoqda</option>
+                                <option value="resolved" {% if ticket.status == 'resolved' %}selected{% endif %}>Hal qilingan</option>
+                                <option value="closed" {% if ticket.status == 'closed' %}selected{% endif %}>Yopiq</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Muhimlik</label>
+                            <select name="priority" class="form-select">
+                                <option value="low" {% if ticket.priority == 'low' %}selected{% endif %}>Past</option>
+                                <option value="normal" {% if ticket.priority == 'normal' %}selected{% endif %}>Oddiy</option>
+                                <option value="high" {% if ticket.priority == 'high' %}selected{% endif %}>Yuqori</option>
+                                <option value="urgent" {% if ticket.priority == 'urgent' %}selected{% endif %}>Shoshilinch</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-outline-red w-100" type="submit"><i class="bi bi-check2"></i> Saqlash</button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

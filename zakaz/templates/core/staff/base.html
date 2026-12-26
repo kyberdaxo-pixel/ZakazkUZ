@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Staff panel — Zakaz.uz{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="staff-shell">
+        <aside class="staff-sidebar">
+            <div class="staff-user">
+                {% if user.profile.avatar %}
+                    <img class="avatar avatar-md" src="{{ user.profile.avatar.url }}" alt="{{ user.username }}">
+                {% else %}
+                    <span class="avatar avatar-md">{{ user.profile.initials }}</span>
+                {% endif %}
+                <div>
+                    <strong>{{ user.username }}</strong>
+                    <small>{{ user.profile.get_role_display }}</small>
+                </div>
+            </div>
+            <nav class="staff-nav">
+                <a href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Boshqaruv</a>
+                {% if user.profile.is_admin %}
+                    <a href="{% url 'core:staff_users' %}"><i class="bi bi-people"></i> Foydalanuvchilar</a>
+                {% endif %}
+                {% if user.profile.is_moderator %}
+                    <a href="{% url 'core:staff_reports' %}"><i class="bi bi-flag"></i> Shikoyatlar</a>
+                {% endif %}
+                {% if user.profile.is_admin %}
+                    <a href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a>
+                {% endif %}
+                {% if user.profile.is_finance %}
+                    <a href="{% url 'core:staff_finance' %}"><i class="bi bi-cash-stack"></i> Moliya</a>
+                {% endif %}
+                {% if user.profile.is_support %}
+                    <a href="{% url 'core:staff_tickets' %}"><i class="bi bi-life-preserver"></i> Ticketlar</a>
+                {% endif %}
+                {% if user.profile.is_superadmin %}
+                    <a href="{% url 'core:staff_settings' %}"><i class="bi bi-gear"></i> Sozlamalar</a>
+                    <a href="{% url 'core:staff_audit' %}"><i class="bi bi-journal-text"></i> Audit</a>
+                {% endif %}
+            </nav>
+            <a href="{% url 'private:dashboard' %}" class="staff-back"><i class="bi bi-arrow-left"></i> Saytga qaytish</a>
+        </aside>
+        <main class="staff-main">
+            {% block staff_content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}

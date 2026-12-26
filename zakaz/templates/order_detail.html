@@ -37,6 +37,118 @@
                 </div>
             </div>
 
+            <!-- Takliflar -->
+            {% if order.is_open %}
+                <div class="side-card">
+                    <h3><i class="bi bi-hand-index-thumb"></i> Takliflar ({{ bids|length }})</h3>
+                    {% if can_bid %}
+                        <form method="post" action="{% url 'core:bid_create' order.pk %}" class="app-form mb-3">
+                            {% csrf_token %}
+                            <div class="row g-2">
+                                <div class="col-md-5">
+                                    <input type="number" name="amount" min="1000" step="1000" class="form-control" placeholder="Taklif narxi" required>
+                                </div>
+                                <div class="col-md-7">
+                                    <input type="text" name="message" class="form-control" placeholder="Qisqacha izoh">
+                                </div>
+                            </div>
+                            <button class="btn btn-red btn-sm mt-2" type="submit"><i class="bi bi-send"></i> Taklif yuborish</button>
+                        </form>
+                    {% elif user_bid %}
+                        <div class="review-box mb-3">
+                            <strong>Sizning taklifingiz:</strong> {{ user_bid.amount|floatformat:0|intcomma }} so'm — {{ user_bid.get_status_display }}
+                        </div>
+                    {% endif %}
+
+                    <div class="d-grid gap-2">
+                        {% for bid in bids %}
+                            <div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2">
+                                <div>
+                                    <strong>{{ bid.worker.username }}</strong>
+                                    <div class="small text-muted-2">{{ bid.message|truncatechars:60 }}</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold text-red">{{ bid.amount|floatformat:0|intcomma }}</div>
+                                    {% if can_accept_bid and bid.status == 'pending' %}
+                                        <form method="post" action="{% url 'core:bid_accept' bid.pk %}" data-confirm="Taklifni qabul qilasizmi? Escrow band qilinadi.">
+                                            {% csrf_token %}
+                                            <button class="btn btn-red btn-sm mt-1" type="submit">Qabul</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="status-pill status-{{ bid.status }}">{{ bid.get_status_display }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="text-muted-2 small mb-0">Hali takliflar yo'q.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Escrow -->
+            {% if escrow %}
+                <div class="side-card">
+                    <h3><i class="bi bi-shield-check"></i> Escrow holati</h3>
+                    <ul class="meta-list">
+                        <li><span class="meta-label">Holati</span><span class="meta-value">{{ escrow.get_status_display }}</span></li>
+                        <li><span class="meta-label">Summa</span><span class="meta-value text-red">{{ escrow.amount|floatformat:0|intcomma }} so'm</span></li>
+                        <li><span class="meta-label">Komissiya ({{ escrow.commission_rate }}%)</span><span class="meta-value">{{ escrow.commission_amount|floatformat:0|intcomma }} so'm</span></li>
+                    </ul>
+                </div>
+            {% endif %}
+
+            <!-- Bosqichlar -->
+            {% if milestones or can_create_milestone %}
+                <div class="side-card">
+                    <h3><i class="bi bi-list-check"></i> Bosqichlar</h3>
+                    {% if can_create_milestone %}
+                        <form method="post" action="{% url 'core:milestone_create' order.pk %}" class="app-form mb-3">
+                            {% csrf_token %}
+                            <input type="text" name="title" class="form-control mb-2" placeholder="Bosqich nomi" required>
+                            <div class="row g-2">
+                                <div class="col-7"><input type="number" name="amount" step="1000" min="0" class="form-control" placeholder="Summa"></div>
+                                <div class="col-5"><input type="date" name="due_date" class="form-control"></div>
+                            </div>
+                            <button class="btn btn-outline-red btn-sm mt-2" type="submit">Qo'shish</button>
+                        </form>
+                    {% endif %}
+                    <div class="d-grid gap-2">
+                        {% for m in milestones %}
+                            <div class="d-flex justify-content-between align-items-center gap-2 border rounded p-2">
+                                <div>
+                                    <strong>{{ m.title }}</strong>
+                                    <div class="small text-muted-2">{{ m.amount|floatformat:0|intcomma }} so'm</div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="status-pill status-{{ m.status }}">{{ m.get_status_display }}</span>
+                                    {% if m.status == 'pending' and user == order.executor %}
+                                        <form method="post" action="{% url 'core:milestone_submit' m.pk %}">
+                                            {% csrf_token %}<button class="btn btn-sm btn-outline-red mt-1" type="submit">Topshirish</button>
+                                        </form>
+                                    {% elif m.status == 'submitted' and user == order.client %}
+                                        <form method="post" action="{% url 'core:milestone_approve' m.pk %}">
+                                            {% csrf_token %}<button class="btn btn-sm btn-red mt-1" type="submit">Tasdiqlash</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="small text-muted-2 mb-0">Bosqichlar yo'q.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Nizom -->
+            {% if dispute %}
+                <div class="side-card">
+                    <h3><i class="bi bi-exclamation-triangle"></i> Nizom</h3>
+                    <p class="small">{{ dispute.reason }}</p>
+                    <span class="status-pill status-{{ dispute.status }}">{{ dispute.get_status_display }}</span>
+                </div>
+            {% endif %}
+
             <!-- Holat bosqichlari -->
             <div class="side-card">
                 <h3><i class="bi bi-signpost-split"></i> Zakaz bosqichlari</h3>
@@ -167,36 +279,64 @@
             </div>
 
             <!-- Amallar -->
-            {% if can_accept or can_reject or can_complete %}
+            {% if can_deliver or can_approve or can_dispute or is_participant %}
                 <div class="side-card">
                     <h3><i class="bi bi-lightning-charge"></i> Amallar</h3>
                     <div class="d-grid gap-2">
-                        {% if can_accept %}
-                            <form method="post" action="{% url 'private:order_accept' order.pk %}" data-confirm="Bu zakazni qabul qilasizmi?">
+                        {% if can_deliver %}
+                            <form method="post" action="{% url 'core:deliver_order' order.pk %}" data-confirm="Ishni topshirasizmi?">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-red w-100">
-                                    <i class="bi bi-check2-circle"></i> Zakazni qabul qilish
+                                    <i class="bi bi-box-seam"></i> Ishni topshirish
                                 </button>
                             </form>
                         {% endif %}
 
-                        {% if can_complete %}
-                            <form method="post" action="{% url 'private:order_complete' order.pk %}" data-confirm="Zakazni yakunlangan deb belgilaysizmi?">
+                        {% if can_approve %}
+                            <form method="post" action="{% url 'core:approve_delivery' order.pk %}" data-confirm="Ishni tasdiqlaysizmi? Escrow ijrochiga o'tkaziladi.">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-dark w-100">
-                                    <i class="bi bi-flag"></i> Bajarildi deb belgilash
+                                <button type="submit" class="btn btn-red w-100">
+                                    <i class="bi bi-check2-circle"></i> Ishni tasdiqlash
                                 </button>
                             </form>
                         {% endif %}
 
-                        {% if can_reject %}
-                            <form method="post" action="{% url 'private:order_reject' order.pk %}" data-confirm="Zakazni rad etasizmi? U qaytadan ochiq holatga o'tadi.">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-red w-100">
-                                    <i class="bi bi-x-circle"></i> Rad etish
-                                </button>
-                            </form>
+                        {% if user == order.client and order.executor %}
+                            <a href="{% url 'core:chat_detail' order.executor.username %}" class="btn btn-outline-red w-100">
+                                <i class="bi bi-chat-dots"></i> Ijrochi bilan chat
+                            </a>
+                        {% elif user == order.executor %}
+                            <a href="{% url 'core:chat_detail' order.client.username %}" class="btn btn-outline-red w-100">
+                                <i class="bi bi-chat-dots"></i> Mijoz bilan chat
+                            </a>
                         {% endif %}
+
+                        {% if can_dispute %}
+                            <details>
+                                <summary class="btn btn-outline-red w-100" style="list-style:none;">
+                                    <i class="bi bi-exclamation-triangle"></i> Nizom ochish
+                                </summary>
+                                <form method="post" action="{% url 'core:dispute_open' order.pk %}" class="mt-2" data-confirm="Nizom ochasizmi?">
+                                    {% csrf_token %}
+                                    <textarea name="reason" class="form-control form-control-sm mb-2" rows="3" placeholder="Nizom sababini batafsil yozing" required></textarea>
+                                    <button class="btn btn-red w-100 btn-sm" type="submit">Nizomni yuborish</button>
+                                </form>
+                            </details>
+                        {% endif %}
+
+                        <details>
+                            <summary class="btn btn-outline-red w-100" style="list-style:none;">
+                                <i class="bi bi-flag"></i> Shikoyat qilish
+                            </summary>
+                            <form method="post" action="{% url 'core:report_create' %}" class="mt-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="target_type" value="order">
+                                <input type="hidden" name="target_id" value="{{ order.pk }}">
+                                <input type="hidden" name="next" value="{{ request.path }}">
+                                <textarea name="reason" class="form-control form-control-sm mb-2" rows="2" placeholder="Shikoyat sababi" required></textarea>
+                                <button class="btn btn-outline-red w-100 btn-sm" type="submit">Yuborish</button>
+                            </form>
+                        </details>
                     </div>
                 </div>
             {% endif %}

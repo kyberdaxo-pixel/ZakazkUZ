@@ -7,11 +7,34 @@ from django.dispatch import receiver
 
 
 class Profile(models.Model):
-    """Foydalanuvchi profili — rol, avatar, bio va reyting."""
+    """Foydalanuvchi profili — RBAC roli, avatar, bio, KYC va reyting."""
 
     class Role(models.TextChoices):
-        CLIENT = "client", "Zakaz beruvchi"
-        EXECUTOR = "executor", "Zakaz oluvchi"
+        CLIENT = "client", "Mijoz"
+        WORKER = "worker", "Ijrochi"
+        MODERATOR = "moderator", "Moderator"
+        FINANCE_ADMIN = "finance_admin", "Moliya admini"
+        SUPPORT_AGENT = "support_agent", "Qo'llab-quvvatlash agenti"
+        ADMIN = "admin", "Admin"
+        SUPERADMIN = "superadmin", "Superadmin"
+
+    class KYCStatus(models.TextChoices):
+        NONE = "none", "Tekshirilmagan"
+        PENDING = "pending", "Ko'rib chiqilmoqda"
+        VERIFIED = "verified", "Tasdiqlangan"
+        REJECTED = "rejected", "Rad etilgan"
+
+    STAFF_ROLES = {
+        Role.MODERATOR,
+        Role.FINANCE_ADMIN,
+        Role.SUPPORT_AGENT,
+        Role.ADMIN,
+        Role.SUPERADMIN,
+    }
+    ADMIN_ROLES = {Role.ADMIN, Role.SUPERADMIN}
+    FINANCE_ROLES = {Role.FINANCE_ADMIN, Role.SUPERADMIN}
+    SUPPORT_ROLES = {Role.SUPPORT_AGENT, Role.ADMIN, Role.SUPERADMIN}
+    MODERATOR_ROLES = {Role.MODERATOR, Role.ADMIN, Role.SUPERADMIN}
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -20,7 +43,7 @@ class Profile(models.Model):
         verbose_name="Foydalanuvchi",
     )
     role = models.CharField(
-        max_length=10,
+        max_length=20,
         choices=Role.choices,
         default=Role.CLIENT,
         verbose_name="Rol",
@@ -37,6 +60,19 @@ class Profile(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(5)],
         verbose_name="Reyting",
     )
+    is_verified = models.BooleanField(default=False, verbose_name="Verifikatsiya")
+    kyc_status = models.CharField(
+        max_length=20,
+        choices=KYCStatus.choices,
+        default=KYCStatus.NONE,
+        verbose_name="KYC holati",
+    )
+    is_suspended = models.BooleanField(
+        default=False, verbose_name="Bloklangan"
+    )
+    token_version = models.PositiveIntegerField(
+        default=0, verbose_name="Token versiyasi"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -47,13 +83,63 @@ class Profile(models.Model):
     def __str__(self):
         return f"{self.user.username} ({self.get_role_display()})"
 
+    def save(self, *args, **kwargs):
+        """Rol yoki bloklash o'zgarganda token versiyasini oshiradi."""
+        if self.pk:
+            old = (
+                Profile.objects.filter(pk=self.pk)
+                .values("role", "is_suspended")
+                .first()
+            )
+            if old and (
+                old["role"] != self.role
+                or old["is_suspended"] != self.is_suspended
+            ):
+                self.token_version += 1
+        super().save(*args, **kwargs)
+
     @property
     def is_client(self):
         return self.role == self.Role.CLIENT
 
     @property
+    def is_worker(self):
+        return self.role == self.Role.WORKER
+
+    @property
     def is_executor(self):
-        return self.role == self.Role.EXECUTOR
+        """Eski shablonlar uchun alias."""
+        return self.is_worker
+
+    @property
+    def _is_root(self):
+        """Django superuser har doim to'liq huquqqa ega."""
+        user = getattr(self, "user", None)
+        return bool(user and user.is_superuser)
+
+    @property
+    def is_staff(self):
+        return self.role in self.STAFF_ROLES or self._is_root
+
+    @property
+    def is_moderator(self):
+        return self.role == self.Role.MODERATOR
+
+    @property
+    def is_finance(self):
+        return self.role in self.FINANCE_ROLES
+
+    @property
+    def is_support(self):
+        return self.role in self.SUPPORT_ROLES
+
+    @property
+    def is_admin(self):
+        return self.role in self.ADMIN_ROLES
+
+    @property
+    def is_superadmin(self):
+        return self.role == self.Role.SUPERADMIN or self._is_root
 
     @property
     def initials(self):
@@ -76,7 +162,10 @@ class Order(models.Model):
     class Status(models.TextChoices):
         OPEN = "open", "Ochiq"
         IN_PROGRESS = "in_progress", "Jarayonda"
+        DELIVERED = "delivered", "Topshirilgan"
         COMPLETED = "completed", "Bajarildi"
+        CANCELLED = "cancelled", "Bekor qilingan"
+        DISPUTED = "disputed", "Nizomda"
         REJECTED = "rejected", "Rad etilgan"
 
     title = models.CharField(max_length=255, verbose_name="Sarlavha")
@@ -132,9 +221,24 @@ class Order(models.Model):
         return {
             self.Status.OPEN: "warning",
             self.Status.IN_PROGRESS: "info",
+            self.Status.DELIVERED: "info",
             self.Status.COMPLETED: "success",
+            self.Status.CANCELLED: "secondary",
+            self.Status.DISPUTED: "danger",
             self.Status.REJECTED: "secondary",
         }.get(self.status, "secondary")
+
+    @property
+    def is_delivered(self):
+        return self.status == self.Status.DELIVERED
+
+    @property
+    def is_disputed(self):
+        return self.status == self.Status.DISPUTED
+
+    @property
+    def is_cancelled(self):
+        return self.status == self.Status.CANCELLED
 
 
 class Review(models.Model):

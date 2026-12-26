@@ -1,0 +1,115 @@
+{% extends 'core/staff/base.html' %}
+{% load humanize %}
+{% block staff_content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow"><i class="bi bi-cash-stack"></i> Moliya</span>
+        <h1 class="page-title">Moliya va escrow nazorati</h1>
+        <p class="page-subtitle">Komissiya: {{ config.commission_rate }}% • Yechish limiti: {{ config.withdrawal_limit|floatformat:0|intcomma }} so'm</p>
+    </div>
+</div>
+
+<div class="profile-card mb-4">
+    <h2><i class="bi bi-arrow-down-left-circle"></i> Kutilayotgan kiritishlar</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Foydalanuvchi</th><th>Summa</th><th>Usul</th><th>Sana</th><th>Amallar</th></tr></thead>
+            <tbody>
+            {% for item in deposits %}
+                <tr>
+                    <td>{{ item.user.username }}</td>
+                    <td>{{ item.amount|floatformat:0|intcomma }}</td>
+                    <td>{{ item.method|default:"—" }}</td>
+                    <td class="small text-muted-2">{{ item.created_at|date:"d.m.Y H:i" }}</td>
+                    <td>
+                        <form method="post" class="d-flex gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="kind" value="deposit">
+                            <input type="hidden" name="object_id" value="{{ item.pk }}">
+                            <button name="action" value="approve" class="btn btn-red btn-sm">Tasdiqlash</button>
+                            <button name="action" value="reject" class="btn btn-outline-red btn-sm">Rad etish</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted-2 py-4">So'rovlar yo'q.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="profile-card mb-4">
+    <h2><i class="bi bi-arrow-up-right-circle"></i> Kutilayotgan yechishlar</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Foydalanuvchi</th><th>Summa</th><th>Usul</th><th>Sana</th><th>Amallar</th></tr></thead>
+            <tbody>
+            {% for item in withdrawals %}
+                <tr>
+                    <td>{{ item.user.username }}</td>
+                    <td>{{ item.amount|floatformat:0|intcomma }}</td>
+                    <td>{{ item.method|default:"—" }}</td>
+                    <td class="small text-muted-2">{{ item.created_at|date:"d.m.Y H:i" }}</td>
+                    <td>
+                        <form method="post" class="d-flex gap-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="kind" value="withdrawal">
+                            <input type="hidden" name="object_id" value="{{ item.pk }}">
+                            <button name="action" value="approve" class="btn btn-red btn-sm">Tasdiqlash</button>
+                            <button name="action" value="reject" class="btn btn-outline-red btn-sm">Rad etish</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted-2 py-4">So'rovlar yo'q.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="profile-card mb-4">
+    <h2><i class="bi bi-lock"></i> Band escrow</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Zakaz</th><th>Mijoz</th><th>Ijrochi</th><th>Summa</th><th>Komissiya</th><th>Holat</th></tr></thead>
+            <tbody>
+            {% for escrow in escrows %}
+                <tr>
+                    <td>{{ escrow.order.title }}</td>
+                    <td>{{ escrow.client.username }}</td>
+                    <td>{{ escrow.worker.username|default:"—" }}</td>
+                    <td>{{ escrow.amount|floatformat:0|intcomma }}</td>
+                    <td>{{ escrow.commission_amount|floatformat:0|intcomma }}</td>
+                    <td><span class="status-pill status-held">{{ escrow.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-muted-2 py-4">Band escrow yo'q.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="profile-card">
+    <h2><i class="bi bi-journal-text"></i> So'nggi ledger yozuvlari</h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Sana</th><th>Hamyon</th><th>Turi</th><th>Miqdor</th><th>Balans</th><th>Izoh</th></tr></thead>
+            <tbody>
+            {% for entry in ledger %}
+                <tr>
+                    <td class="small text-muted-2">{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                    <td>{{ entry.wallet.user.username }}</td>
+                    <td>{{ entry.get_entry_type_display }}</td>
+                    <td>{{ entry.amount|floatformat:0|intcomma }}</td>
+                    <td>{{ entry.balance_after|floatformat:0|intcomma }}</td>
+                    <td class="small text-muted-2">{{ entry.description|default:"—" }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

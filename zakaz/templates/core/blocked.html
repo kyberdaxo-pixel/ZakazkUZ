@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Vaqtincha to'xtatilgan — Zakaz.uz{% endblock %}
+{% block content %}
+<div class="auth-shell">
+    <div class="auth-aside">
+        <a href="/" class="brand">
+            <span class="brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>
+            <span class="brand-text">Zakaz<span>.uz</span></span>
+        </a>
+        <div>
+            <span class="eyebrow" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#e4e4e7;">
+                <i class="bi bi-pause-circle"></i> {{ title }}
+            </span>
+            <h2>Xizmat vaqtincha to'xtatildi</h2>
+            <p>{{ message }}</p>
+        </div>
+        <div class="auth-aside-foot">
+            <i class="bi bi-info-circle"></i> Iltimos, birozdan keyin qayta urinib ko'ring
+        </div>
+    </div>
+    <div class="auth-main">
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-pause-circle"></i></div>
+            <h3>{{ title }}</h3>
+            <p>{{ message }}</p>
+            <a href="/" class="btn btn-red"><i class="bi bi-house"></i> Bosh sahifa</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

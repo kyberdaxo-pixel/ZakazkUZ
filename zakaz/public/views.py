@@ -9,9 +9,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+
 from .models import Message, Notification, Order, Profile, Review
 
 USERNAME_RE = re.compile(r"^[\w.@+-]{3,150}$")
+
+# Ochiq ro'yxatdan o'tishda faqat shu rollar tanlanishi mumkin.
+PUBLIC_ROLES = {Profile.Role.CLIENT, Profile.Role.WORKER}
 
 
 def notify(user, message, link=""):
@@ -26,7 +30,7 @@ def landing(request):
     stats = {
         "total_orders": Order.objects.count(),
         "total_executors": Profile.objects.filter(
-            role=Profile.Role.EXECUTOR
+            role=Profile.Role.WORKER
         ).count(),
         "completed_orders": Order.objects.filter(
             status=Order.Status.COMPLETED
@@ -34,7 +38,7 @@ def landing(request):
     }
 
     top_executors = (
-        Profile.objects.filter(role=Profile.Role.EXECUTOR)
+        Profile.objects.filter(role=Profile.Role.WORKER)
         .annotate(
             completed=Count(
                 "user__executor_orders",
@@ -83,7 +87,9 @@ def register(request):
             messages.error(request, "Parol kamida 8 ta belgidan iborat bo'lishi kerak.")
         elif password != password2:
             messages.error(request, "Parollar mos kelmadi.")
-        elif role not in Profile.Role.values:
+        elif role not in PUBLIC_ROLES:
+            # Xavfsizlik: ochiq ro'yxatdan o'tishdan faqat mijoz yoki ijrochi
+            # bo'lish mumkin. Staff rollari faqat administrator tomonidan beriladi.
             messages.error(request, "Iltimos, rolni tanlang.")
         else:
             user = User.objects.create_user(
@@ -311,20 +317,50 @@ def order_detail(request, pk):
                     messages.success(request, "Sharhingiz uchun rahmat!")
             return redirect("private:order_detail", pk=order.pk)
 
-    can_accept = (
-        is_authenticated
-        and request.user.profile.is_executor
-        and order.is_open
-        and order.executor is None
+    # Eski to'g'ridan-to'g'ri qabul qilish oqimi o'chirildi — yangi tizimda
+    # moliya faqat taklif (bid) va escrow orqali yuritiladi.
+    can_accept = False
+    can_reject = False
+    can_complete = False
+
+    bids = order.bids.select_related("worker").order_by("amount")
+    user_bid = (
+        bids.filter(worker=request.user).first() if is_authenticated else None
     )
-    can_reject = (
+    escrow = getattr(order, "escrow", None)
+    milestones = order.milestones.all()
+    dispute = getattr(order, "dispute", None)
+
+    can_bid = (
+        is_authenticated
+        and request.user.profile.is_worker
+        and order.is_open
+        and order.client_id != request.user.id
+        and user_bid is None
+    )
+    can_accept_bid = (
+        is_authenticated and request.user == order.client and order.is_open
+    )
+    can_deliver = (
         is_authenticated
         and request.user == order.executor
         and order.status == Order.Status.IN_PROGRESS
     )
-    can_complete = (
+    can_approve = (
         is_authenticated
-        and request.user == order.executor
+        and request.user == order.client
+        and order.status == Order.Status.DELIVERED
+    )
+    can_dispute = (
+        is_authenticated
+        and request.user in (order.client, order.executor)
+        and order.status
+        in {Order.Status.IN_PROGRESS, Order.Status.DELIVERED}
+        and dispute is None
+    )
+    can_create_milestone = (
+        is_authenticated
+        and request.user == order.client
         and order.status == Order.Status.IN_PROGRESS
     )
     can_review = (
@@ -344,5 +380,16 @@ def order_detail(request, pk):
         "can_complete": can_complete,
         "can_review": can_review,
         "review": review,
+        "bids": bids,
+        "user_bid": user_bid,
+        "escrow": escrow,
+        "milestones": milestones,
+        "dispute": dispute,
+        "can_bid": can_bid,
+        "can_accept_bid": can_accept_bid,
+        "can_deliver": can_deliver,
+        "can_approve": can_approve,
+        "can_dispute": can_dispute,
+        "can_create_milestone": can_create_milestone,
     }
     return render(request, "order_detail.html", context)

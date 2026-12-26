@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Qo'llab-quvvatlash — Zakaz.uz{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><i class="bi bi-life-preserver"></i> Yordam</span>
+            <h1 class="page-title">Qo'llab-quvvatlash</h1>
+            <p class="page-subtitle">Savolingiz bo'lsa, ticket oching — jamoamiz javob beradi.</p>
+        </div>
+        <div class="page-actions">
+            <a href="{% url 'core:ticket_create' %}" class="btn btn-red"><i class="bi bi-plus-lg"></i> Yangi ticket</a>
+        </div>
+    </div>
+
+    <div class="notif-list">
+        {% for ticket in tickets %}
+            <a href="{% url 'core:ticket_detail' ticket.pk %}" class="notif-item text-reset">
+                <span class="notif-icon"><i class="bi bi-headset"></i></span>
+                <div class="notif-body">
+                    <p class="mb-1 fw-bold">{{ ticket.subject }}</p>
+                    <small>{{ ticket.created_at|date:"d.m.Y H:i" }} • {{ ticket.get_priority_display }}</small>
+                </div>
+                <span class="status-pill status-{{ ticket.status }}">{{ ticket.get_status_display }}</span>
+            </a>
+        {% empty %}
+            <div class="empty-state">
+                <div class="empty-icon"><i class="bi bi-life-preserver"></i></div>
+                <h3>Hali ticket yo'q</h3>
+                <p>Savol yoki muammoingiz bo'lsa, yangi ticket oching.</p>
+                <a href="{% url 'core:ticket_create' %}" class="btn btn-red">Ticket ochish</a>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
