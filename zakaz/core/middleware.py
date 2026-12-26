@@ -39,7 +39,23 @@ class SuspensionMiddleware:
 
 
 class KillSwitchMiddleware:
-    """Favqulodda to'xtatish (kill-switch) va texnik rejim."""
+    """Favqulodda to'xtatish (kill-switch) va texnik rejim.
+
+    Muhim: texnik rejim **hech qachon** kirish/chiqish, admin va statik
+    fayllarni bloklamaydi — aks holda hech kim tizimga kira olmaydi
+    (lockout) va rejimni o'chirib bo'lmaydi.
+    """
+
+    #: Texnik rejimda ham doim ochiq qoladigan yo'llar.
+    ALWAYS_ALLOWED = (
+        "/login/",
+        "/logout/",
+        "/admin/",
+        "/static/",
+        "/media/",
+        "/favicon.ico",
+        "/robots.txt",
+    )
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -52,6 +68,8 @@ class KillSwitchMiddleware:
         ) == "superadmin"
 
         if config.maintenance_mode and not is_superadmin:
+            if path.startswith(self.ALWAYS_ALLOWED):
+                return self.get_response(request)
             return render(request, "core/maintenance.html", {"config": config}, status=503)
 
         blocked = None

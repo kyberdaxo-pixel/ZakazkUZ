@@ -1,12 +1,25 @@
 {% load static i18n humanize %}
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#18181b">
+    <meta name="theme-color" content="#dc2626">
     <meta name="description" content="Zakaz.uz — buyurtma beruvchilar va professional ijrochilarni bir joyda bog'lovchi platforma.">
     <title>{% block title %}Zakaz.uz — Zakaz berish va bajarish platformasi{% endblock %}</title>
+
+    {# Tema tanlovini sahifa chizilishidan oldin qo'llaymiz (flash yo'q). #}
+    <script>
+        (function () {
+            var theme = "light";
+            try {
+                theme = localStorage.getItem("zakaz-theme") || "light";
+            } catch (e) {
+                theme = "light";
+            }
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +27,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2318181b'/%3E%3Cpath d='M36 10 20 36h12l-4 18 16-26H32z' fill='white'/%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23dc2626'/%3E%3Cpath d='M36 10 20 36h12l-4 18 16-26H32z' fill='white'/%3E%3C/svg%3E">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <a class="skip-link" href="#main">Kontentga o'tish</a>
@@ -26,23 +39,93 @@
             <span class="brand-text">Zakaz<span>.uz</span></span>
         </a>
 
-        <button class="navbar-toggler nav-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menyuni ochish">
-            <i class="bi bi-list"></i>
-        </button>
+        <div class="nav-utility">
+            <button class="theme-toggle" type="button" data-theme-toggle
+                    aria-label="Yorug' / qorong'i rejim" title="Yorug' / qorong'i rejim">
+                <i class="bi bi-moon-stars-fill" data-theme-icon></i>
+            </button>
+            <button class="navbar-toggler nav-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menyuni ochish">
+                <i class="bi bi-list"></i>
+            </button>
+        </div>
 
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav mx-auto main-nav-links">
-                {% if user.is_authenticated %}
+                {% if not user.is_authenticated %}
+                    {# --- MEHMON --- #}
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'landing' %}active{% endif %}" href="{% url 'public:landing' %}">
+                            <i class="bi bi-house-door"></i> Bosh sahifa
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'public:landing' %}#features"><i class="bi bi-stars"></i> Imkoniyatlar</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'public:landing' %}#executors"><i class="bi bi-people"></i> Ijrochilar</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'public:landing' %}#how"><i class="bi bi-question-circle"></i> Qanday ishlaydi?</a>
+                    </li>
+                {% elif user.profile.is_superadmin %}
+                    {# --- SUPERADMIN --- #}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Boshqaruv</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_users' %}"><i class="bi bi-people"></i> Foydalanuvchilar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_finance' %}"><i class="bi bi-cash-stack"></i> Moliya</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_tickets' %}"><i class="bi bi-life-preserver"></i> Ticketlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_settings' %}"><i class="bi bi-gear"></i> Sozlamalar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_audit' %}"><i class="bi bi-journal-text"></i> Audit</a></li>
+                {% elif user.profile.is_admin %}
+                    {# --- ADMIN --- #}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Boshqaruv</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_users' %}"><i class="bi bi-people"></i> Foydalanuvchilar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_reports' %}"><i class="bi bi-flag"></i> Shikoyatlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_tickets' %}"><i class="bi bi-life-preserver"></i> Ticketlar</a></li>
+                {% elif user.profile.is_moderator %}
+                    {# --- MODERATOR --- #}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Boshqaruv</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_reports' %}"><i class="bi bi-flag"></i> Shikoyatlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_users' %}"><i class="bi bi-people"></i> Foydalanuvchilar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a></li>
+                {% elif user.profile.is_finance %}
+                    {# --- FINANCE ADMIN --- #}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Boshqaruv</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_finance' %}"><i class="bi bi-cash-stack"></i> Moliya</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:wallet' %}"><i class="bi bi-wallet2"></i> Hamyon</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a></li>
+                {% elif user.profile.is_support %}
+                    {# --- SUPPORT AGENT --- #}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Boshqaruv</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:staff_tickets' %}"><i class="bi bi-life-preserver"></i> Ticketlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'public:landing' %}#orders"><i class="bi bi-card-list"></i> Buyurtmalar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:chat_list' %}"><i class="bi bi-chat-dots"></i> Chatlar</a></li>
+                {% elif user.profile.is_worker %}
+                    {# --- IJROCHI --- #}
                     <li class="nav-item">
                         <a class="nav-link {% if request.resolver_match.namespace == 'private' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'private:dashboard' %}">
                             <i class="bi bi-grid-1x2"></i> Boshqaruv
                         </a>
                     </li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'private:dashboard' %}?status=open"><i class="bi bi-compass"></i> Ochiq zakazlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'private:private_profile' %}"><i class="bi bi-person-badge"></i> Portfolio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:wallet' %}"><i class="bi bi-wallet2"></i> Hamyon</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:ticket_list' %}"><i class="bi bi-life-preserver"></i> Yordam</a></li>
+                {% else %}
+                    {# --- MIJOZ --- #}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'public:landing' %}#orders">
-                            <i class="bi bi-compass"></i> Zakazlar
+                        <a class="nav-link {% if request.resolver_match.namespace == 'private' and request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'private:dashboard' %}">
+                            <i class="bi bi-grid-1x2"></i> Boshqaruv
                         </a>
                     </li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'public:landing' %}#orders"><i class="bi bi-card-list"></i> Zakazlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:wallet' %}"><i class="bi bi-wallet2"></i> Hamyon</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:chat_list' %}"><i class="bi bi-chat-dots"></i> Chat</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'core:ticket_list' %}"><i class="bi bi-life-preserver"></i> Yordam</a></li>
+                {% endif %}
+
+                {% if user.is_authenticated %}
                     <li class="nav-item">
                         <a class="nav-link nav-bell" href="{% url 'private:notifications' %}" aria-label="Bildirishnomalar">
                             <i class="bi bi-bell"></i>
@@ -51,34 +134,16 @@
                             {% endif %}
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-bell" href="{% url 'core:chat_list' %}" aria-label="Xabarlar">
-                            <i class="bi bi-chat-dots"></i>
-                            {% if unread_direct_messages %}
-                                <span class="bell-badge">{{ unread_direct_messages }}</span>
-                            {% endif %}
-                        </a>
-                    </li>
-                    {% if user.profile.is_staff %}
+                    {% if not user.profile.is_support %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'core:staff_dashboard' %}">
-                                <i class="bi bi-shield-lock"></i> Staff
+                            <a class="nav-link nav-bell" href="{% url 'core:chat_list' %}" aria-label="Xabarlar">
+                                <i class="bi bi-chat-dots"></i>
+                                {% if unread_direct_messages %}
+                                    <span class="bell-badge">{{ unread_direct_messages }}</span>
+                                {% endif %}
                             </a>
                         </li>
                     {% endif %}
-                {% else %}
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.resolver_match.url_name == 'landing' %}active{% endif %}" href="{% url 'public:landing' %}">Bosh sahifa</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'public:landing' %}#features">Imkoniyatlar</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'public:landing' %}#executors">Ijrochilar</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'public:landing' %}#how">Qanday ishlaydi?</a>
-                    </li>
                 {% endif %}
             </ul>
 
