@@ -1,215 +1,373 @@
 {% extends 'base.html' %}
+{% load static i18n humanize ui_extras %}
+
+{% block title %}Zakaz.uz — Zakaz berish va bajarish platformasi{% endblock %}
 
 {% block content %}
-
-<style>
-  :root {
-    --primary: #6366f1;
-    --primary-dark: #4f46e5;
-    --primary-light: #818cf8;
-    --gray-50: #f9fafb;
-    --gray-100: #f3f4f6;
-    --gray-800: #1f2937;
-    --gray-900: #111827;
-  }
-
-  .hero {
-    position: relative;
-    min-height: 90vh;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    display: flex;
-    align-items: center;
-    overflow: hidden;
-  }
-
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at 30% 70%, rgba(255,255,255,0.12) 0%, transparent 50%);
-    pointer-events: none;
-  }
-
-  .hero .container {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    max-width: 900px;
-  }
-
-  .hero h1 {
-    font-size: clamp(2.8rem, 8vw, 4.5rem);
-    font-weight: 800;
-    margin-bottom: 1.2rem;
-    letter-spacing: -1px;
-    text-shadow: 0 4px 12px rgba(0,0,0,0.25);
-  }
-
-  .hero .stats {
-    font-size: 1.3rem;
-    margin: 1.8rem 0 2.5rem;
-    opacity: 0.95;
-    font-weight: 500;
-  }
-
-  .btn-hero {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    padding: 1rem 2.2rem;
-    font-size: 1.25rem;
-    font-weight: 600;
-    border-radius: 9999px;
-    background: white;
-    color: var(--primary-dark);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
-    transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-    text-decoration: none;
-  }
-
-  .btn-hero:hover {
-    transform: translateY(-4px) scale(1.04);
-    box-shadow: 0 20px 35px rgba(0,0,0,0.28);
-    background: #f8f9ff;
-  }
-
-  .btn-hero:active {
-    transform: translateY(-1px);
-  }
-
-  .features-section {
-    padding: 120px 0 100px;
-    background: var(--gray-50);
-  }
-
-  .section-title {
-    text-align: center;
-    font-size: 2.6rem;
-    font-weight: 800;
-    margin-bottom: 4rem;
-    color: var(--gray-900);
-    position: relative;
-  }
-
-  .section-title::after {
-    content: '';
-    position: absolute;
-    bottom: -14px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 120px;
-    height: 5px;
-    background: var(--primary);
-    border-radius: 3px;
-  }
-
-  .feature-card {
-    height: 100%;
-    border: none;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-    transition: all 0.32s ease;
-    background: white;
-  }
-
-  .feature-card:hover {
-    transform: translateY(-12px);
-    box-shadow: 0 22px 44px rgba(0,0,0,0.14);
-  }
-
-  .feature-icon {
-    width: 80px;
-    height: 80px;
-    margin: 0 auto 1.5rem;
-    background: linear-gradient(135deg, var(--primary-light), var(--primary));
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 2.1rem;
-    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
-  }
-
-  .feature-card h3 {
-    font-size: 1.6rem;
-    font-weight: 700;
-    margin-bottom: 1rem;
-    color: var(--gray-900);
-  }
-
-  .feature-card p {
-    color: #4b5563;
-    line-height: 1.7;
-    font-size: 1.05rem;
-  }
-
-  @media (max-width: 768px) {
-    .hero {
-      min-height: 70vh;
-      padding: 100px 0 80px;
-    }
-    .features-section {
-      padding: 80px 0 60px;
-    }
-    .section-title {
-      font-size: 2.2rem;
-    }
-  }
-</style>
-
-<!-- ===================== HERO ===================== -->
+<!-- ============================ HERO ============================ -->
 <section class="hero">
-  <div class="container">
-    <h1>Xush kelibsiz Zakaz.uz ga!</h1>
-    
-    <div class="stats">
-      Jami zakazlar: <strong>{{ total_orders }}</strong> • 
-      Faol ijrochilar: <strong>{{ total_executors }}</strong>
-    </div>
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="hero-badge fade-up">
+                    <i class="bi bi-stars"></i>
+                    O'zbekistondagi zamonaviy zakaz platformasi
+                </span>
 
-    <a href="{% url 'register' %}" class="btn-hero">
-      <span>Boshlash</span>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path d="M5 12h14M12 5l7 7-7 7"/>
-      </svg>
-    </a>
-  </div>
+                <h1 class="fade-up fade-up-1">
+                    G'oyangizni<br>
+                    <span class="text-gradient">professional ijrochiga</span><br>
+                    topshiring
+                </h1>
+
+                <p class="hero-lead fade-up fade-up-2">
+                    Zakaz.uz — buyurtma beruvchilar va isbilarmon ijrochilarni
+                    bir joyda uchratuvchi ishonchli platforma. Loyihangizni
+                    tez, shaffof va sifatli bajaring.
+                </p>
+
+                <div class="hero-actions fade-up fade-up-3">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'private:dashboard' %}" class="btn btn-white btn-lg btn-icon">
+                            Boshqaruvga o'tish <i class="bi bi-arrow-right-short"></i>
+                        </a>
+                        {% if user.profile.is_client %}
+                            <a href="{% url 'private:create_order' %}" class="btn btn-lg btn-icon" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2)">
+                                <i class="bi bi-plus-lg"></i> Yangi zakaz
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'public:register' %}" class="btn btn-white btn-lg btn-icon">
+                            Bepul boshlash <i class="bi bi-arrow-right-short"></i>
+                        </a>
+                        <a href="{% url 'public:login' %}" class="btn btn-lg btn-icon" style="background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)">
+                            <i class="bi bi-box-arrow-in-right"></i> Kirish
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="hero-stats fade-up fade-up-4">
+                    <div class="hero-stat">
+                        <strong data-counter="{{ stats.total_orders }}">{{ stats.total_orders }}</strong>
+                        <span>Jami zakazlar</span>
+                    </div>
+                    <div class="hero-stat">
+                        <strong data-counter="{{ stats.total_executors }}">{{ stats.total_executors }}</strong>
+                        <span>Faol ijrochilar</span>
+                    </div>
+                    <div class="hero-stat">
+                        <strong data-counter="{{ stats.completed_orders }}">{{ stats.completed_orders }}</strong>
+                        <span>Bajarilgan loyihalar</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="hero-visual fade-up fade-up-2">
+                    {% with featured=latest_orders|first %}
+                    <div class="glass-card">
+                        <div class="glass-head">
+                            <span class="glass-title">Yangi zakaz</span>
+                            <span class="live-dot">LIVE</span>
+                        </div>
+                        <div class="glass-order-title">{{ featured.title|default:"CRM tizim yaratish" }}</div>
+                        <div class="glass-order-desc">
+                            Mijoz uchun to'liq avtomatlashtirish tizimi yaratish kerak
+                        </div>
+                        <div class="glass-price">
+                            <strong>{{ featured.price|default:12000000|floatformat:0|intcomma }}</strong>
+                            <span>so'm</span>
+                        </div>
+                        <div class="glass-progress"><span></span></div>
+                        <div class="glass-executors">
+                            <div class="avatar-stack">
+                                {% for ex in top_executors|slice:":3" %}
+                                    <span class="avatar avatar-sm">{{ ex.initials }}</span>
+                                {% empty %}
+                                    <span class="avatar avatar-sm">J</span>
+                                    <span class="avatar avatar-sm">M</span>
+                                    <span class="avatar avatar-sm">N</span>
+                                {% endfor %}
+                            </div>
+                            <small>{{ stats.total_executors }} ta ijrochi tayyor</small>
+                        </div>
+                    </div>
+                    {% endwith %}
+
+                    <div class="float-card float-card-1">
+                        <span class="float-card-icon"><i class="bi bi-check-lg"></i></span>
+                        <div>
+                            <strong>Zakaz bajarildi</strong>
+                            <small>5.0 reyting • 2 soat ichida</small>
+                        </div>
+                    </div>
+
+                    <div class="float-card float-card-2">
+                        <span class="float-card-icon"><i class="bi bi-chat-dots-fill"></i></span>
+                        <div>
+                            <strong>Yangi xabar</strong>
+                            <small>Ijrochi javob berdi</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </section>
 
-<!-- ===================== FEATURES ===================== -->
-<section class="features-section">
-  <div class="container">
-    <h2 class="section-title">Nima uchun Zakaz.uz?</h2>
-
-    <div class="row g-4">
-      <div class="col-md-4">
-        <div class="feature-card text-center p-4 p-lg-5">
-          <div class="feature-icon">ℹ️</div>
-          <h3>Sayt haqida</h3>
-          <p>Buyurtma beruvchilar va professional ijrochilarni bir joyda bog'laydigan zamonaviy platforma.</p>
+<!-- ============================ FEATURES ============================ -->
+<section class="section" id="features">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow"><i class="bi bi-stars"></i> Imkoniyatlar</span>
+            <h2 class="section-title">Nima uchun Zakaz.uz?</h2>
+            <p class="section-subtitle">
+                Buyurtma berishdan tortib yakunlashgacha bo'lgan barcha jarayon
+                bir platformada — vaqt, pul va xavotirni tejaydi.
+            </p>
         </div>
-      </div>
 
-      <div class="col-md-4">
-        <div class="feature-card text-center p-4 p-lg-5">
-          <div class="feature-icon">⚡</div>
-          <h3>Qanday ishlaydi?</h3>
-          <p>1. Tez ro‘yxatdan o‘ting<br>2. Zakaz yarating yoki tanlang<br>3. Natijani qabul qilib oling</p>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card reveal">
+                    <div class="feature-icon"><i class="bi bi-shield-check"></i></div>
+                    <h3>Ishonchli ijrochilar</h3>
+                    <p>Har bir ijrochi profil, reyting va mijoz sharhlari bilan
+                        tekshiriladi. Xavfsiz tanlov qiling.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card reveal">
+                    <div class="feature-icon"><i class="bi bi-lightning-charge"></i></div>
+                    <h3>Tez va oson</h3>
+                    <p>Zakaz yaratish bir necha daqiqa. Ijrochilar birinchi
+                        navbatda siz bilan bog'lanadi.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card reveal">
+                    <div class="feature-icon"><i class="bi bi-chat-dots"></i></div>
+                    <h3>Ichki chat</h3>
+                    <p>Barcha muzokaralar platforma ichida saqlanadi. Tashqi
+                        messenjerlarga kerak yo'q.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card reveal">
+                    <div class="feature-icon"><i class="bi bi-award"></i></div>
+                    <h3>Shaffof baholash</h3>
+                    <p>Yakunlangan har bir zakaz uchun baho va sharh qoldiring.
+                        Reyting avtomatik hisoblanadi.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card reveal">
+                    <div class="feature-icon"><i class="bi bi-bell"></i></div>
+                    <h3>Real vaqt bildirishnomalari</h3>
+                    <p>Yangi xabar, qabul qilingan zakaz yoki yakunlangan ish
+                        haqida darhol xabardor bo'ling.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card reveal">
+                    <div class="feature-icon"><i class="bi bi-headset"></i></div>
+                    <h3>24/7 qo'llab-quvvatlash</h3>
+                    <p>Savollaringiz bo'lsa, qo'llab-quvvatlash jamoasi har kuni
+                        09:00–21:00 oralig'ida yordam beradi.</p>
+                </div>
+            </div>
         </div>
-      </div>
-
-      <div class="col-md-4">
-        <div class="feature-card text-center p-4 p-lg-5">
-          <div class="feature-icon">🏆</div>
-          <h3>Bizning afzalliklar</h3>
-          <p>Tezkor bajarish • Ishonchli to‘lovlar • Qulay interfeys • 24/7 qo‘llab-quvvatlash</p>
-        </div>
-      </div>
     </div>
-  </div>
 </section>
 
+<!-- ============================ HOW ============================ -->
+<section class="section section-alt" id="how">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow"><i class="bi bi-diagram-3"></i> Jarayon</span>
+            <h2 class="section-title">Uch oddiy qadam</h2>
+            <p class="section-subtitle">
+                Birinchi zakazingizni yarating va professional ijrochini toping.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="step-card reveal">
+                    <span class="step-number">01</span>
+                    <div class="step-icon"><i class="bi bi-person-plus"></i></div>
+                    <h3>Ro'yxatdan o'ting</h3>
+                    <p>Zakaz beruvchi yoki ijrochi sifatida bir daqiqada hisob
+                        yarating. Bepul va qulay.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-card reveal">
+                    <span class="step-number">02</span>
+                    <div class="step-icon"><i class="bi bi-send"></i></div>
+                    <h3>Zakaz yarating</h3>
+                    <p>Loyihangiz tavsifi va byudjetini kiriting. Xohlasangiz,
+                        ijrochini o'zingiz tanlang.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="step-card reveal">
+                    <span class="step-number">03</span>
+                    <div class="step-icon"><i class="bi bi-trophy"></i></div>
+                    <h3>Natijani oling</h3>
+                    <p>Chatda muzokara qiling, ishni yakunlang va ijrochini
+                        baholang. Hammasi shu.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================ EXECUTORS ============================ -->
+<section class="section" id="executors">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow"><i class="bi bi-people"></i> Ijrochilar</span>
+            <h2 class="section-title">Eng faol ijrochilar</h2>
+            <p class="section-subtitle">
+                Yuqori reyting va ko'p bajarilgan loyihalarga ega mutaxassislar.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            {% for ex in top_executors %}
+                <div class="col-md-6 col-lg-3">
+                    <div class="executor-card reveal">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <span class="avatar avatar-lg">{{ ex.initials }}</span>
+                            <div>
+                                <div class="executor-name">{{ ex.user.get_full_name|default:ex.user.username }}</div>
+                                <div class="executor-role">Ijrochi</div>
+                            </div>
+                        </div>
+                        <p class="executor-bio">{{ ex.bio|default:"Professional ijrochi." }}</p>
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            {{ ex.rating|star_rating }}
+                            <span class="rating-value">{{ ex.rating|floatformat:1 }}</span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between small text-muted-2 mb-3">
+                            <span><i class="bi bi-briefcase"></i> {{ ex.completed }} ta yakunlangan</span>
+                            <span><i class="bi bi-star"></i> {{ ex.avg_rating|floatformat:1|default:"—" }}</span>
+                        </div>
+                        <a href="{% url 'public:profile' ex.user.username %}" class="btn btn-outline-red btn-sm w-100">
+                            Profilni ko'rish <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-people"></i></div>
+                        <h3>Hali ijrochilar yo'q</h3>
+                        <p>Birinchi bo'lib ro'yxatdan o'ting va o'z profilingizni yarating.</p>
+                        <a href="{% url 'public:register' %}" class="btn btn-red">Ro'yxatdan o'tish</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============================ ORDERS ============================ -->
+<section class="section section-alt" id="orders">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div class="reveal">
+                <span class="eyebrow"><i class="bi bi-bag-check"></i> Ochiq zakazlar</span>
+                <h2 class="section-title mb-1">Eng yangi buyurtmalar</h2>
+                <p class="text-muted-2 mb-0">O'z ko'nikmangizga mos zakazni tanlang va qabul qiling.</p>
+            </div>
+            <a href="{% if user.is_authenticated %}{% url 'private:dashboard' %}{% else %}{% url 'public:register' %}{% endif %}" class="btn btn-outline-red btn-sm">
+                Barcha zakazlar <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            {% for order in latest_orders %}
+                <div class="col-md-6 col-lg-4">
+                    {% include '_order_card.html' %}
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+                        <h3>Hozircha ochiq zakazlar yo'q</h3>
+                        <p>Tez orada yangi buyurtmalar paydo bo'ladi. Siz ham birinchi bo'lib zakaz bering.</p>
+                        <a href="{% url 'public:register' %}" class="btn btn-red">Zakaz berish</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============================ FAQ ============================ -->
+<section class="section" id="faq">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow"><i class="bi bi-question-circle"></i> FAQ</span>
+            <h2 class="section-title">Ko'p beriladigan savollar</h2>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <details class="faq-item" open>
+                    <summary>Zakaz.uz'dan foydalanish bepulmi? <i class="bi bi-plus-lg"></i></summary>
+                    <p>Ha, ro'yxatdan o'tish, zakaz yaratish va profil yaratish butunlay bepul.
+                        Platforma keyinchalik xizmatlarning ayrim qismlari uchun komissiya
+                        olishi mumkin, lekin barcha o'zgarishlar oldindan e'lon qilinadi.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Ijrochi sifatida qanday ro'yxatdan o'taman? <i class="bi bi-plus-lg"></i></summary>
+                    <p>Ro'yxatdan o'tish formasida "Zakaz oluvchi" rolingizni tanlang. Profilingizda
+                        ko'nikmalaringiz, tajribangiz va bio'ingizni yozib qo'shing — mijozlar
+                        sizni shu asosda tanlaydi.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>To'lovlar qanday amalga oshiriladi? <i class="bi bi-plus-lg"></i></summary>
+                    <p>Hozircha to'lovlar mijoz va ijrochi o'rtasida kelishilgan shartlar
+                        asosida amalga oshiriladi. Platforma buyurtma va muzokaralarni yuritadi,
+                        kelajakda xavfsiz escrow xizmati qo'shilishi rejalashtirilgan.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Zakazni qanday qabul qilaman? <i class="bi bi-plus-lg"></i></summary>
+                    <p>Ijrochi sifatida kirib, ochiq zakazlar ro'yxatidan biror tani
+                        tanlang va "Qabul qilish" tugmasini bosing. Zakaz sizga biriktiriladi,
+                        mijoz esa bildirishnoma oladi.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Shikoyat bo'lsa nima qilaman? <i class="bi bi-plus-lg"></i></summary>
+                    <p>info@zakaz.uz manziliga yoki +998 90 000 00 00 raqamiga murojaat qiling.
+                        Qo'llab-quvvatlash jamoasi 24 soat ichida javob beradi.</p>
+                </details>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================ CTA ============================ -->
+<section class="section-tight">
+    <div class="container">
+        <div class="cta-band reveal">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <h2>Loyihangizni bugun boshlang</h2>
+                    <p>Qanchadan-qancha kichik va yirik bizneslar Zakaz.uz orqali
+                        o'z g'oyalarini amalga oshirmoqda. Siz ham qo'shiling!</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <a href="{% if user.is_authenticated %}{% url 'private:create_order' %}{% else %}{% url 'public:register' %}{% endif %}" class="btn btn-white btn-lg btn-icon">
+                        <i class="bi bi-rocket-takeoff"></i>
+                        {% if user.is_authenticated %}Yangi zakaz{% else %}Bepul boshlash{% endif %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}

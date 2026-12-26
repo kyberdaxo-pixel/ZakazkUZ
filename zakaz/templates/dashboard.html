@@ -1,110 +1,183 @@
 {% extends 'base.html' %}
+{% load static i18n humanize ui_extras %}
 
-{% block title %}Dashboard - Zakaz.uz{% endblock %}
+{% block title %}Boshqaruv paneli — Zakaz.uz{% endblock %}
 
 {% block content %}
-<div class="container my-5">
-    <!-- Sarlavha va bildirishnomalar -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="mb-0 fw-bold">Dashboard</h1>
-        
-        <div class="d-flex align-items-center gap-3">
-            {% if unread_nofications > 0 %}
-                <span class="badge bg-danger rounded-pill px-3 py-2 fs-6">
-                    {{ unread_nofications }} ta yangi
-                </span>
-            {% endif %}
-            
-            <a href="{% url 'private:nofications' %}" class="btn btn-outline-primary px-4">
-                <i class="fas fa-bell me-2"></i>Bildirishnomalar
+<div class="container py-5">
+    <!-- Sarlavha -->
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><i class="bi bi-grid-1x2"></i> Boshqaruv paneli</span>
+            <h1 class="page-title">Salom, {{ user.username }} 👋</h1>
+            <p class="page-subtitle">
+                Siz <strong class="text-red">{{ profile.get_role_display }}</strong> sifatida
+                kirgansiz. Bugungi zakazlaringizni boshqaring.
+            </p>
+        </div>
+        <div class="page-actions">
+            <a href="{% url 'private:notifications' %}" class="btn btn-outline-red btn-icon">
+                <i class="bi bi-bell"></i> Bildirishnomalar
+                {% if stats.unread %}<span class="badge text-bg-danger rounded-pill">{{ stats.unread }}</span>{% endif %}
             </a>
+            {% if profile.is_client %}
+                <a href="{% url 'private:create_order' %}" class="btn btn-red btn-icon">
+                    <i class="bi bi-plus-lg"></i> Yangi zakaz
+                </a>
+            {% endif %}
         </div>
     </div>
 
-    <!-- Filtr formasi -->
-    <form method="get" class="row g-3 mb-5 bg-light p-4 rounded shadow-sm">
-        <div class="col-md-4">
-            <input type="text" name="q" class="form-control form-control-lg" 
-                   placeholder="Zakaz nomi yoki tavsif bo‘yicha qidirish..." 
-                   value="{{ request.GET.q|default:'' }}">
+    <!-- Statistika -->
+    <div class="stat-grid">
+        <div class="stat-card">
+            <span class="stat-icon red"><i class="bi bi-circle"></i></span>
+            <div>
+                <div class="stat-label">Ochiq zakazlar</div>
+                <div class="stat-value">{{ stats.open }}</div>
+            </div>
         </div>
-        
-        <div class="col-md-2">
-            <input type="number" name="price_min" class="form-control form-control-lg" 
-                   placeholder="Narx (dan)" value="{{ request.GET.price_min|default:'' }}">
+        <div class="stat-card">
+            <span class="stat-icon blue"><i class="bi bi-hourglass-split"></i></span>
+            <div>
+                <div class="stat-label">Jarayonda</div>
+                <div class="stat-value">{{ stats.in_progress }}</div>
+            </div>
         </div>
-        
-        <div class="col-md-2">
-            <input type="number" name="price_max" class="form-control form-control-lg" 
-                   placeholder="Narx (gacha)" value="{{ request.GET.price_max|default:'' }}">
+        <div class="stat-card">
+            <span class="stat-icon green"><i class="bi bi-check2-circle"></i></span>
+            <div>
+                <div class="stat-label">Bajarilgan</div>
+                <div class="stat-value">{{ stats.completed }}</div>
+            </div>
         </div>
-       
-        <div class="col-md-3">
-            <input type="date" name="date_from" class="form-control form-control-lg" 
-                   value="{{ request.GET.date_from|default:'' }}">
+        <div class="stat-card">
+            <span class="stat-icon amber"><i class="bi bi-bell"></i></span>
+            <div>
+                <div class="stat-label">Yangi xabarlar</div>
+                <div class="stat-value">{{ stats.unread }}</div>
+            </div>
         </div>
-        
-        <div class="col-md-1 d-flex align-items-end">
-            <button type="submit" class="btn btn-primary btn-lg w-100">
-                <i class="fas fa-search"></i>
-            </button>
+    </div>
+
+    <!-- Filtrlar -->
+    <form method="get" class="filter-card" role="search">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="filter-q">Qidirish</label>
+                <input type="search" name="q" id="filter-q" class="form-control"
+                       placeholder="Zakaz nomi yoki tavsifi..." value="{{ filters.q }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="filter-status">Holati</label>
+                <select name="status" id="filter-status" class="form-select">
+                    <option value="">Barchasi</option>
+                    <option value="open" {% if filters.status == 'open' %}selected{% endif %}>Ochiq</option>
+                    <option value="in_progress" {% if filters.status == 'in_progress' %}selected{% endif %}>Jarayonda</option>
+                    <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Bajarilgan</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="filter-min">Narx (dan)</label>
+                <input type="number" min="0" step="1000" name="price_min" id="filter-min" class="form-control"
+                       placeholder="0" value="{{ filters.price_min }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="filter-max">Narx (gacha)</label>
+                <input type="number" min="0" step="1000" name="price_max" id="filter-max" class="form-control"
+                       placeholder="∞" value="{{ filters.price_max }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="filter-date">Sanadan</label>
+                <input type="date" name="date_from" id="filter-date" class="form-control"
+                       value="{{ filters.date_from }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="filter-sort">Tartiblash</label>
+                <select name="sort" id="filter-sort" class="form-select">
+                    <option value="-created_at" {% if filters.sort == '-created_at' %}selected{% endif %}>Eng yangi</option>
+                    <option value="created_at" {% if filters.sort == 'created_at' %}selected{% endif %}>Eng eski</option>
+                    <option value="-price" {% if filters.sort == '-price' %}selected{% endif %}>Narx: yuqoridan</option>
+                    <option value="price" {% if filters.sort == 'price' %}selected{% endif %}>Narx: pastdan</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-red">
+                        <i class="bi bi-funnel"></i> Filtrlash
+                    </button>
+                    <a href="{% url 'private:dashboard' %}" class="btn btn-outline-red">
+                        <i class="bi bi-arrow-counterclockwise"></i> Tozalash
+                    </a>
+                </div>
+            </div>
         </div>
     </form>
 
-    <!-- Zakazlar ro‘yxati -->
+    <!-- Natijalar -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Zakazlar <span class="text-muted-2 fw-normal">({{ page_obj.paginator.count }})</span></h2>
+        {% if profile.is_executor %}
+            <span class="small text-muted-2"><i class="bi bi-info-circle"></i> Ochiq zakazlarni qabul qilishingiz mumkin</span>
+        {% endif %}
+    </div>
+
     {% if orders %}
         <div class="row g-4">
             {% for order in orders %}
-                <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 shadow-sm border-0">
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title fw-bold">{{ order.title }}</h5>
-                            
-                            <p class="card-text text-muted flex-grow-1 small">
-                                {{ order.description|truncatewords:25 }}
-                            </p>
-                            
-                            <div class="mt-auto">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="fs-5 fw-bold text-primary">{{ order.price }} so‘m</span>
-                                    <span class="badge fs-6 px-3 py-2 
-                                        {% if order.status == 'open' %}bg-warning text-dark
-                                        {% elif order.status == 'in_progress' %}bg-info text-white
-                                        {% else %}bg-success text-white{% endif %}">
-                                        {{ order.get_status_display|default:order.status }}
-                                    </span>
-                                </div>
-                                
-                                <div class="d-flex gap-2">
-                                    <a href="{% url 'order_detail' order.pk %}" 
-                                       class="btn btn-outline-primary btn-sm flex-fill">
-                                        <i class="fas fa-eye me-1"></i>Batafsil
-                                    </a>
-                                    
-                                    {% if user.profile.role == 'executor' and order.status == 'open' and not order.executor %}
-                                        <a href="{% url 'private:order_accept' order.pk %}" 
-                                           class="btn btn-success btn-sm flex-fill"
-                                           onclick="return confirm('Zakazni qabul qilasizmi?');">
-                                            <i class="fas fa-check me-1"></i>Qabul qilish
-                                        </a>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="card-footer bg-transparent border-0 text-muted small">
-                            {{ order.created_at|date:"d M Y H:i" }}
-                        </div>
-                    </div>
+                <div class="col-md-6 col-lg-4">
+                    {% include '_order_card.html' %}
                 </div>
             {% endfor %}
         </div>
+
+        {% if page_obj.has_other_pages %}
+            <nav aria-label="Sahifalash">
+                <ul class="pagination">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query_params %}&{{ query_params }}{% endif %}" aria-label="Oldingi">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if num == page_obj.number %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if query_params %}&{{ query_params }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query_params %}&{{ query_params }}{% endif %}" aria-label="Keyingi">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
     {% else %}
-        <div class="text-center py-5 my-5 bg-light rounded shadow-sm">
-            <i class="fas fa-inbox fa-4x text-muted mb-4"></i>
-            <h4 class="text-muted">Hozircha zakazlar mavjud emas</h4>
-            <p class="text-muted">Filtrlarni tozalab ko‘ring yoki yangi zakaz yarating.</p>
-            <a href="{% url 'landing' %}" class="btn btn-primary mt-3">Bosh sahifaga o‘tish</a>
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+            <h3>Zakazlar topilmadi</h3>
+            <p>Filtrlarni o'zgartiring yoki yangi zakaz yarating. Barcha ochiq
+                e'lonlar shu yerda ko'rinadi.</p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <a href="{% url 'private:dashboard' %}" class="btn btn-outline-red">
+                    <i class="bi bi-arrow-counterclockwise"></i> Filtrlarni tozalash
+                </a>
+                {% if profile.is_client %}
+                    <a href="{% url 'private:create_order' %}" class="btn btn-red">
+                        <i class="bi bi-plus-lg"></i> Yangi zakaz
+                    </a>
+                {% endif %}
+            </div>
         </div>
     {% endif %}
 </div>

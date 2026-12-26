@@ -1,12 +1,47 @@
-version: '3.8'
-
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: zakazkuz_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zakazkuz
+      POSTGRES_USER: zakaz
+      POSTGRES_PASSWORD: zakaz123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zakaz -d zakazkuz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   web:
     build: .
-    command: python manage.py runserver 0.0.0.0:8000
-    volumes:
-      - .:/app
+    container_name: zakazkuz_web
+    restart: unless-stopped
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py seed &&
+             python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DEBUG: "True"
+      SECRET_KEY: "django-insecure-docker-demo-key-change-in-production"
+      DATABASE_URL: "postgres://zakaz:zakaz123@db:5432/zakazkuz"
+      ALLOWED_HOSTS: "localhost,127.0.0.1,.e2b.app"
+      CSRF_TRUSTED_ORIGINS: "http://localhost:8000,http://127.0.0.1:8000,https://*.e2b.app"
+      SUPERUSER_USERNAME: "xalilulloh"
+      SUPERUSER_PASSWORD: "xalilulloh.2010"
     ports:
       - "8000:8000"
-    environment:
-      - DEBUG=1
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - media_data:/app/media
+
+volumes:
+  postgres_data:
+  media_data:

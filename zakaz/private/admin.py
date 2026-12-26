@@ -1,3 +1,1 @@
-from django.contrib import admin
-
-# Register your models here.
+# Private ilovasida alohida admin modellari yo'q.

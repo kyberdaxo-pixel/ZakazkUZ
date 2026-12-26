@@ -1,72 +1,253 @@
 {% extends 'base.html' %}
+{% load static i18n humanize ui_extras %}
 
-{% block title %}{{ order.title }} - Batafsil{% endblock %}
+{% block title %}{{ order.title }} — Zakaz.uz{% endblock %}
 
 {% block content %}
-<div class="container my-5">
-    <h1 class="mb-4">{{ order.title }}</h1>
-
-    <div class="card mb-4 shadow-sm">
-        <div class="card-body">
-            <p><strong>Tavsif:</strong> {{ order.description|linebreaksbr }}</p>
-            <hr>
-            <p><strong>Narx:</strong> {{ order.price }} so'm</p>
-            <p><strong>Status:</strong> 
-                <span class="badge {% if order.status == 'open' %}bg-warning text-dark{% elif order.status == 'in_progress' %}bg-info{% else %}bg-success{% endif %}">
-                    {{ order.status }}
-                </span>
-            </p>
-            <p><strong>Zakaz beruvchi:</strong> {{ order.client.username }}</p>
-            {% if order.executor %}
-                <p><strong>Ijrochi:</strong> {{ order.executor.username }}</p>
-            {% else %}
-                <p><strong>Ijrochi hali tanlanmagan</strong></p>
-            {% endif %}
-            <p><strong>Yaratilgan:</strong> {{ order.created_at|date:"d M Y H:i" }}</p>
-        </div>
+<div class="container py-5">
+    <div class="breadcrumb-lite">
+        {% if user.is_authenticated %}
+            <a href="{% url 'private:dashboard' %}">Boshqaruv</a>
+        {% else %}
+            <a href="{% url 'public:landing' %}">Bosh sahifa</a>
+        {% endif %}
+        <i class="bi bi-chevron-right"></i>
+        <a href="{% url 'public:order_detail' order.pk %}">Zakaz #{{ order.pk }}</a>
+        <i class="bi bi-chevron-right"></i>
+        <span>{{ order.title|truncatechars:40 }}</span>
     </div>
 
-    {% if can_chat %}
-        <h3>Chat (faqat siz va ijrochi uchun)</h3>
-        <div class="border rounded p-3 mb-4 bg-light" style="max-height: 450px; overflow-y: auto;" id="chat-box">
-            {% for msg in chat_messages %}
-                <div class="mb-3 {% if msg.sender == user %}text-end{% else %}text-start{% endif %}">
-                    <div class="d-inline-block p-3 rounded {% if msg.sender == user %}bg-primary text-white{% else %}bg-white border{% endif %}">
-                        <strong>{{ msg.sender.username }}</strong><br>
-                        {{ msg.text|linebreaksbr }}
-                        <small class="text-muted d-block mt-1">{{ msg.created_at|date:"H:i d.m.Y" }}</small>
+    <div class="row g-4">
+        <!-- Asosiy qism -->
+        <div class="col-lg-8">
+            <div class="order-hero fade-up">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+                    <span class="small text-muted-2"><i class="bi bi-hash"></i>{{ order.pk }}</span>
+                    <span class="small text-muted-2"><i class="bi bi-calendar3"></i>{{ order.created_at|date:"d.m.Y H:i" }}</span>
+                </div>
+
+                <h1>{{ order.title }}</h1>
+
+                <p class="order-desc-full">{{ order.description|linebreaksbr }}</p>
+
+                <div class="order-price-big">
+                    <strong>{{ order.price|floatformat:0|intcomma }}</strong>
+                    <span>so'm</span>
+                </div>
+            </div>
+
+            <!-- Holat bosqichlari -->
+            <div class="side-card">
+                <h3><i class="bi bi-signpost-split"></i> Zakaz bosqichlari</h3>
+                <ul class="timeline">
+                    <li class="timeline-item done">
+                        <strong>Zakaz yaratildi</strong>
+                        <small>{{ order.created_at|date:"d.m.Y H:i" }}</small>
+                    </li>
+                    <li class="timeline-item {% if order.executor %}done{% else %}current{% endif %}">
+                        <strong>{% if order.executor %}Ijrochi tanlandi{% else %}Ijrochi kutilmoqda{% endif %}</strong>
+                        <small>{% if order.executor %}{{ order.executor.username }}{% else %}Ijrochi hali biriktirilmagan{% endif %}</small>
+                    </li>
+                    <li class="timeline-item {% if order.status == 'in_progress' %}current{% elif order.status == 'completed' %}done{% endif %}">
+                        <strong>Bajarilmoqda</strong>
+                        <small>{% if order.status == 'completed' %}Yakunlangan{% elif order.status == 'in_progress' %}Ish olib borilmoqda{% else %}Boshlanmagan{% endif %}</small>
+                    </li>
+                    <li class="timeline-item {% if order.status == 'completed' %}done{% endif %}">
+                        <strong>Yakunlandi</strong>
+                        <small>{% if order.status == 'completed' %}{{ order.updated_at|date:"d.m.Y H:i" }}{% else %}Hali yakunlanmagan{% endif %}</small>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Chat -->
+            <div class="chat-card">
+                <div class="chat-head">
+                    <h3><i class="bi bi-chat-dots"></i> Ichki chat</h3>
+                    {% if can_chat %}
+                        <span class="live-dot">Faol</span>
+                    {% else %}
+                        <span class="small text-muted-2"><i class="bi bi-lock"></i> Yopiq</span>
+                    {% endif %}
+                </div>
+
+                {% if can_chat %}
+                    <div class="chat-box" id="chatBox">
+                        {% for msg in chat_messages %}
+                            <div class="chat-row {% if msg.sender == user %}mine{% endif %}">
+                                <span class="avatar avatar-sm">{{ msg.sender.profile.initials }}</span>
+                                <div>
+                                    <div class="chat-bubble">
+                                        <p>{{ msg.text }}</p>
+                                        <div class="chat-meta">
+                                            <span>{{ msg.sender.username }}</span>
+                                            <span>·</span>
+                                            <span>{{ msg.created_at|date:"H:i d.m.Y" }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="chat-empty">
+                                <i class="bi bi-chat-square-dots"></i>
+                                Hozircha xabar yo'q. Birinchi bo'lib yozing!
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <form method="post" action="{% url 'private:order_detail' order.pk %}" class="chat-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="message">
+                        <div class="input-group">
+                            <input type="text" name="text" class="form-control"
+                                   placeholder="Xabar yozing..." maxlength="2000" required autocomplete="off">
+                            <button type="submit" class="btn btn-red">
+                                <i class="bi bi-send"></i> Yuborish
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="chat-empty" style="padding:48px 24px;">
+                        <i class="bi bi-lock"></i>
+                        {% if user.is_authenticated %}
+                            Chat faqat zakaz beruvchi va ijrochi uchun mavjud.
+                        {% else %}
+                            Chatga qo'shilish uchun tizimga kiring.
+                        {% endif %}
+                    </div>
+                    {% if not user.is_authenticated %}
+                        <div class="p-3 border-top text-center">
+                            <a href="{% url 'public:login' %}?next={{ request.path }}" class="btn btn-red btn-sm">
+                                <i class="bi bi-box-arrow-in-right"></i> Kirish
+                            </a>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Yon ustun -->
+        <div class="col-lg-4">
+            <div class="side-card">
+                <h3><i class="bi bi-info-circle"></i> Zakaz ma'lumotlari</h3>
+                <ul class="meta-list">
+                    <li>
+                        <span class="meta-label"><i class="bi bi-person"></i> Zakaz beruvchi</span>
+                        <span class="meta-value">
+                            <a href="{% url 'public:profile' order.client.username %}" class="text-reset">
+                                {{ order.client.username }}
+                            </a>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="meta-label"><i class="bi bi-tools"></i> Ijrochi</span>
+                        <span class="meta-value">
+                            {% if order.executor %}
+                                <a href="{% url 'public:profile' order.executor.username %}" class="text-reset">
+                                    {{ order.executor.username }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted-2">Hali tanlanmagan</span>
+                            {% endif %}
+                        </span>
+                    </li>
+                    <li>
+                        <span class="meta-label"><i class="bi bi-cash-stack"></i> Narx</span>
+                        <span class="meta-value text-red">{{ order.price|floatformat:0|intcomma }} so'm</span>
+                    </li>
+                    <li>
+                        <span class="meta-label"><i class="bi bi-circle-half"></i> Holati</span>
+                        <span class="meta-value">{{ order.get_status_display }}</span>
+                    </li>
+                    <li>
+                        <span class="meta-label"><i class="bi bi-clock-history"></i> Yangilangan</span>
+                        <span class="meta-value">{{ order.updated_at|date:"d.m.Y H:i" }}</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Amallar -->
+            {% if can_accept or can_reject or can_complete %}
+                <div class="side-card">
+                    <h3><i class="bi bi-lightning-charge"></i> Amallar</h3>
+                    <div class="d-grid gap-2">
+                        {% if can_accept %}
+                            <form method="post" action="{% url 'private:order_accept' order.pk %}" data-confirm="Bu zakazni qabul qilasizmi?">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-red w-100">
+                                    <i class="bi bi-check2-circle"></i> Zakazni qabul qilish
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        {% if can_complete %}
+                            <form method="post" action="{% url 'private:order_complete' order.pk %}" data-confirm="Zakazni yakunlangan deb belgilaysizmi?">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-dark w-100">
+                                    <i class="bi bi-flag"></i> Bajarildi deb belgilash
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        {% if can_reject %}
+                            <form method="post" action="{% url 'private:order_reject' order.pk %}" data-confirm="Zakazni rad etasizmi? U qaytadan ochiq holatga o'tadi.">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-red w-100">
+                                    <i class="bi bi-x-circle"></i> Rad etish
+                                </button>
+                            </form>
+                        {% endif %}
                     </div>
                 </div>
-            {% empty %}
-                <p class="text-center text-muted py-5">Hozircha xabar yo'q. Birinchi bo'lib yozing!</p>
-            {% endfor %}
-        </div>
+            {% endif %}
 
-        <form method="post">
-            {% csrf_token %}
-            <div class="input-group">
-                <input type="text" name="text" class="form-control" placeholder="Xabar yozing..." required autofocus>
-                <button type="submit" class="btn btn-primary">Yuborish</button>
+            <!-- Baholash -->
+            {% if order.is_completed %}
+                <div class="side-card">
+                    <h3><i class="bi bi-star"></i> Baholash</h3>
+                    {% if review %}
+                        <div class="review-box">
+                            {{ review.rating|star_rating }}
+                            <p class="mt-2 mb-1 small">{{ review.comment|default:"Sharh qoldirilmagan." }}</p>
+                            <small class="text-muted-2">{{ review.reviewer.username }} • {{ review.created_at|date:"d.m.Y" }}</small>
+                        </div>
+                    {% elif can_review %}
+                        <form method="post" action="{% url 'private:order_detail' order.pk %}" class="app-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="review">
+                            <label class="form-label">Ijrochini baholang</label>
+                            <div class="star-input mb-3">
+                                <input type="radio" name="rating" id="star5" value="5" required>
+                                <label for="star5" title="5"><i class="bi bi-star-fill"></i></label>
+                                <input type="radio" name="rating" id="star4" value="4">
+                                <label for="star4" title="4"><i class="bi bi-star-fill"></i></label>
+                                <input type="radio" name="rating" id="star3" value="3">
+                                <label for="star3" title="3"><i class="bi bi-star-fill"></i></label>
+                                <input type="radio" name="rating" id="star2" value="2">
+                                <label for="star2" title="2"><i class="bi bi-star-fill"></i></label>
+                                <input type="radio" name="rating" id="star1" value="1">
+                                <label for="star1" title="1"><i class="bi bi-star-fill"></i></label>
+                            </div>
+                            <textarea name="comment" rows="3" class="form-control mb-3"
+                                      placeholder="Ish haqida qisqacha fikringiz..."></textarea>
+                            <button type="submit" class="btn btn-red w-100">
+                                <i class="bi bi-send"></i> Sharh qoldirish
+                            </button>
+                        </form>
+                    {% else %}
+                        <p class="small text-muted-2 mb-0">
+                            Faqat zakaz beruvchi yakunlangan ish uchun sharh qoldira oladi.
+                        </p>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <div class="d-grid">
+                <a href="{% if user.is_authenticated %}{% url 'private:dashboard' %}{% else %}{% url 'public:landing' %}{% endif %}" class="btn btn-outline-red">
+                    <i class="bi bi-arrow-left"></i> Orqaga
+                </a>
             </div>
-        </form>
-    {% else %}
-        <div class="alert alert-secondary">
-            <strong>Chat faqat zakaz beruvchi va ijrochi uchun mavjud.</strong><br>
-            Agar siz zakazning bir tomoni bo'lsangiz, kirish orqali chat ochiladi.
         </div>
-    {% endif %}
-
-    <div class="mt-5">
-        <a href="{% url 'private:dashboard' %}" class="btn btn-outline-secondary">Dashboardga qaytish</a>
-        <a href="{% url 'landing' %}" class="btn btn-outline-primary ms-2">Bosh sahifaga</a>
     </div>
 </div>
-
-<script>
-// Chatni pastga surish
-document.addEventListener("DOMContentLoaded", function() {
-    const chatBox = document.getElementById("chat-box");
-    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
-});
-</script>
 {% endblock %}

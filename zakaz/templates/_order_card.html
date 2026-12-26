@@ -1,0 +1,40 @@
+{% load humanize %}
+<article class="order-card fade-up">
+    <div class="order-card-top">
+        <h3>
+            <a href="{% url 'public:order_detail' order.pk %}" class="text-reset">{{ order.title }}</a>
+        </h3>
+        <span class="status-pill status-{{ order.status }}">{{ order.get_status_display }}</span>
+    </div>
+
+    <p class="order-desc">{{ order.description }}</p>
+
+    <div class="price-tag">
+        <strong>{{ order.price|floatformat:0|intcomma }}</strong>
+        <span>so'm</span>
+    </div>
+
+    <div class="order-meta">
+        <span><i class="bi bi-person"></i>{{ order.client.username }}</span>
+        {% if order.executor %}
+            <span><i class="bi bi-patch-check"></i>{{ order.executor.username }}</span>
+        {% else %}
+            <span><i class="bi bi-hourglass-split"></i>Ijrochi kutilmoqda</span>
+        {% endif %}
+        <span><i class="bi bi-clock"></i>{{ order.created_at|date:"d.m.Y" }}</span>
+    </div>
+
+    <div class="order-footer">
+        <a href="{% url 'public:order_detail' order.pk %}" class="btn btn-outline-red btn-sm">
+            Batafsil <i class="bi bi-arrow-right"></i>
+        </a>
+        {% if user.is_authenticated and user.profile.is_executor and order.is_open and not order.executor %}
+            <form method="post" action="{% url 'private:order_accept' order.pk %}" data-confirm="Bu zakazni qabul qilasizmi?">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-red btn-sm">
+                    <i class="bi bi-check2"></i> Qabul
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</article>

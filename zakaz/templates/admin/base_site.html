@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block branding %}
+<div class="admin-brand">
+    <span class="admin-brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>
+    <h1 id="site-name"><a href="{% url 'admin:index' %}">Zakaz.uz <span>Admin</span></a></h1>
+</div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block footer %}
+<div id="footer">
+    <div class="admin-footer-inner">
+        <span><i class="bi bi-grid-1x2"></i> Zakaz.uz boshqaruv paneli</span>
+        <span class="admin-credit">Developed by Cybger Genius</span>
+    </div>
+</div>
+{% endblock %}
