@@ -9,6 +9,7 @@ from django.urls import reverse
 from core import finance
 from core.models import (
     AuditLog,
+    SystemSettings,
     DirectConversation,
     DirectMessage,
     EscrowHold,
@@ -176,3 +177,25 @@ class TicketTests(TestCase):
             reverse("core:ticket_detail", args=[ticket.pk])
         )
         self.assertEqual(response.status_code, 403)
+
+
+class MaintenanceModeTests(TestCase):
+    """Texnik rejim hech qachon kirish sahifasini bloklamasligi kerak."""
+
+    def setUp(self):
+        config = SystemSettings.load()
+        config.maintenance_mode = True
+        config.save()
+
+    def tearDown(self):
+        config = SystemSettings.load()
+        config.maintenance_mode = False
+        config.save()
+
+    def test_login_page_stays_accessible(self):
+        response = self.client.get(reverse("public:login"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_home_is_unavailable(self):
+        response = self.client.get(reverse("public:landing"))
+        self.assertEqual(response.status_code, 503)

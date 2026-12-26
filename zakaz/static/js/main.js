@@ -5,6 +5,45 @@
     "use strict";
 
     /* ------------------------------------------------------------------
+       0. Yorug' / qorong'i rejim almashtirgichi
+       ------------------------------------------------------------------ */
+    const themeToggle = document.querySelector("[data-theme-toggle]");
+    const themeIcon = document.querySelector("[data-theme-icon]");
+
+    const paintThemeIcon = (theme) => {
+        if (!themeIcon) return;
+        themeIcon.classList.toggle("bi-moon-stars-fill", theme !== "dark");
+        themeIcon.classList.toggle("bi-sun-fill", theme === "dark");
+        if (themeToggle) {
+            themeToggle.setAttribute(
+                "aria-label",
+                theme === "dark" ? "Yorug' rejimga o'tish" : "Qorong'i rejimga o'tish"
+            );
+            themeToggle.setAttribute(
+                "title",
+                theme === "dark" ? "Yorug' rejimga o'tish" : "Qorong'i rejimga o'tish"
+            );
+        }
+    };
+
+    const currentTheme = () =>
+        document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+
+    if (themeToggle) {
+        paintThemeIcon(currentTheme());
+        themeToggle.addEventListener("click", () => {
+            const next = currentTheme() === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+                localStorage.setItem("zakaz-theme", next);
+            } catch (e) {
+                /* maxfiy rejimda localStorage yozilmaydi */
+            }
+            paintThemeIcon(next);
+        });
+    }
+
+    /* ------------------------------------------------------------------
        1. Navbar — skrollda soya
        ------------------------------------------------------------------ */
     const navbar = document.getElementById("mainNavbar");

@@ -302,6 +302,32 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------
     def _create_settings(self):
         settings = SystemSettings.load()
+
+        # Sayt ishlay oladigan holatga keltiramiz: agar avvalgi safar
+        # texnik rejim yoki kill-switch yoqilgan bo'lsa, seed uni o'chiradi.
+        reset_fields = {}
+        if settings.maintenance_mode:
+            reset_fields["maintenance_mode"] = False
+        for flag in (
+            "registration_enabled",
+            "orders_enabled",
+            "withdrawals_enabled",
+            "api_enabled",
+        ):
+            if not getattr(settings, flag):
+                reset_fields[flag] = True
+
+        if reset_fields:
+            for field, value in reset_fields.items():
+                setattr(settings, field, value)
+            settings.save(update_fields=list(reset_fields.keys()))
+            self.stdout.write(
+                self.style.WARNING(
+                    "  • Kill-switch holati tiklandi: "
+                    + ", ".join(reset_fields.keys())
+                )
+            )
+
         self.stdout.write(
             f"  • Tizim sozlamalari: komissiya {settings.commission_rate}%"
         )

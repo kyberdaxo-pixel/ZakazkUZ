@@ -5,6 +5,75 @@
 
 {% block content %}
 <div class="container py-5">
+    <div class="user-shell">
+        <!-- Yon panel (rol bo'yicha) -->
+        <aside class="user-sidebar">
+            <div class="user-sidebar-head">
+                {% if profile.avatar %}
+                    <img class="avatar avatar-md" src="{{ profile.avatar.url }}" alt="{{ user.username }}">
+                {% else %}
+                    <span class="avatar avatar-md">{{ profile.initials }}</span>
+                {% endif %}
+                <div>
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <small>{{ profile.get_role_display }}</small>
+                </div>
+            </div>
+
+            <nav class="user-nav">
+                {% if profile.is_superadmin %}
+                    <a href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Staff boshqaruvi</a>
+                    <a href="{% url 'core:staff_users' %}"><i class="bi bi-people"></i> Foydalanuvchilar</a>
+                    <a href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a>
+                    <a href="{% url 'core:staff_finance' %}"><i class="bi bi-cash-stack"></i> Moliya</a>
+                    <a href="{% url 'core:staff_tickets' %}"><i class="bi bi-life-preserver"></i> Ticketlar</a>
+                    <a href="{% url 'core:staff_settings' %}"><i class="bi bi-gear"></i> Sozlamalar</a>
+                    <a href="{% url 'core:staff_audit' %}"><i class="bi bi-journal-text"></i> Audit</a>
+                {% elif profile.is_admin %}
+                    <a href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Staff boshqaruvi</a>
+                    <a href="{% url 'core:staff_users' %}"><i class="bi bi-people"></i> Foydalanuvchilar</a>
+                    <a href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a>
+                    <a href="{% url 'core:staff_reports' %}"><i class="bi bi-flag"></i> Shikoyatlar</a>
+                    <a href="{% url 'core:staff_tickets' %}"><i class="bi bi-life-preserver"></i> Ticketlar</a>
+                {% elif profile.is_moderator %}
+                    <a href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Staff boshqaruvi</a>
+                    <a href="{% url 'core:staff_reports' %}"><i class="bi bi-flag"></i> Shikoyatlar</a>
+                    <a href="{% url 'core:staff_users' %}"><i class="bi bi-people"></i> Foydalanuvchilar</a>
+                    <a href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a>
+                {% elif profile.is_finance %}
+                    <a href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Staff boshqaruvi</a>
+                    <a href="{% url 'core:staff_finance' %}"><i class="bi bi-cash-stack"></i> Moliya</a>
+                    <a href="{% url 'core:staff_disputes' %}"><i class="bi bi-exclamation-triangle"></i> Nizomlar</a>
+                    <a href="{% url 'core:wallet' %}"><i class="bi bi-wallet2"></i> Hamyon</a>
+                {% elif profile.is_support %}
+                    <a href="{% url 'core:staff_dashboard' %}"><i class="bi bi-grid-1x2"></i> Staff boshqaruvi</a>
+                    <a href="{% url 'core:staff_tickets' %}"><i class="bi bi-life-preserver"></i> Ticketlar</a>
+                    <a href="{% url 'core:chat_list' %}"><i class="bi bi-chat-dots"></i> Chatlar</a>
+                    <a href="{% url 'core:wallet' %}"><i class="bi bi-wallet2"></i> Hamyon</a>
+                {% elif profile.is_worker %}
+                    <a href="{% url 'private:dashboard' %}" class="active"><i class="bi bi-grid-1x2"></i> Boshqaruv</a>
+                    <a href="{% url 'private:dashboard' %}?status=open"><i class="bi bi-compass"></i> Ochiq zakazlar</a>
+                    <a href="{% url 'private:private_profile' %}"><i class="bi bi-person-badge"></i> Portfolio</a>
+                    <a href="{% url 'core:wallet' %}"><i class="bi bi-wallet2"></i> Hamyon</a>
+                    <a href="{% url 'core:chat_list' %}"><i class="bi bi-chat-dots"></i> Chatlar</a>
+                    <a href="{% url 'core:ticket_list' %}"><i class="bi bi-life-preserver"></i> Yordam</a>
+                {% else %}
+                    <a href="{% url 'private:dashboard' %}" class="active"><i class="bi bi-grid-1x2"></i> Boshqaruv</a>
+                    <a href="{% url 'private:create_order' %}"><i class="bi bi-plus-circle"></i> Yangi zakaz</a>
+                    <a href="{% url 'core:wallet' %}"><i class="bi bi-wallet2"></i> Hamyon</a>
+                    <a href="{% url 'core:chat_list' %}"><i class="bi bi-chat-dots"></i> Chatlar</a>
+                    <a href="{% url 'private:notifications' %}"><i class="bi bi-bell"></i> Bildirishnomalar</a>
+                    <a href="{% url 'core:ticket_list' %}"><i class="bi bi-life-preserver"></i> Yordam</a>
+                {% endif %}
+                <a href="{% url 'private:private_profile' %}"><i class="bi bi-person-gear"></i> Profil sozlamalari</a>
+            </nav>
+
+            <div class="user-sidebar-foot">
+                Hamyon: <strong>{{ stats.balance|floatformat:0|intcomma }}</strong> so'm
+            </div>
+        </aside>
+
+        <div>
     <!-- Sarlavha -->
     <div class="page-head">
         <div>
@@ -190,5 +259,7 @@
             </div>
         </div>
     {% endif %}
+        </div>
+    </div>
 </div>
 {% endblock %}
