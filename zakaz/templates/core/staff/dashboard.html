@@ -1,0 +1,72 @@
+{% extends 'core/staff/base.html' %}
+{% block staff_content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow"><i class="bi bi-shield-check"></i> Staff panel</span>
+        <h1 class="page-title">Xush kelibsiz, {{ user.username }}</h1>
+        <p class="page-subtitle">Sizning rolingiz: <strong>{{ profile.get_role_display }}</strong></p>
+    </div>
+</div>
+
+<div class="stat-grid">
+    {% if profile.is_moderator %}
+        <a href="{% url 'core:staff_reports' %}" class="stat-card text-reset">
+            <span class="stat-icon red"><i class="bi bi-flag"></i></span>
+            <div><div class="stat-label">Ochiq shikoyatlar</div><div class="stat-value">{{ counts.reports }}</div></div>
+        </a>
+    {% endif %}
+    {% if profile.is_admin %}
+        <a href="{% url 'core:staff_disputes' %}" class="stat-card text-reset">
+            <span class="stat-icon amber"><i class="bi bi-exclamation-triangle"></i></span>
+            <div><div class="stat-label">Ochiq nizomlar</div><div class="stat-value">{{ counts.disputes }}</div></div>
+        </a>
+        <a href="{% url 'core:staff_users' %}" class="stat-card text-reset">
+            <span class="stat-icon blue"><i class="bi bi-people"></i></span>
+            <div><div class="stat-label">Foydalanuvchilar</div><div class="stat-value">{{ counts.users }}</div></div>
+        </a>
+    {% endif %}
+    {% if profile.is_finance %}
+        <a href="{% url 'core:staff_finance' %}" class="stat-card text-reset">
+            <span class="stat-icon green"><i class="bi bi-cash-stack"></i></span>
+            <div><div class="stat-label">Kutilayotgan kiritish</div><div class="stat-value">{{ counts.deposits }}</div></div>
+        </a>
+        <a href="{% url 'core:staff_finance' %}" class="stat-card text-reset">
+            <span class="stat-icon red"><i class="bi bi-arrow-up-right-circle"></i></span>
+            <div><div class="stat-label">Kutilayotgan yechish</div><div class="stat-value">{{ counts.withdrawals }}</div></div>
+        </a>
+        <a href="{% url 'core:staff_finance' %}" class="stat-card text-reset">
+            <span class="stat-icon amber"><i class="bi bi-lock"></i></span>
+            <div><div class="stat-label">Band escrow</div><div class="stat-value">{{ counts.escrows }}</div></div>
+        </a>
+    {% endif %}
+    {% if profile.is_support %}
+        <a href="{% url 'core:staff_tickets' %}" class="stat-card text-reset">
+            <span class="stat-icon blue"><i class="bi bi-life-preserver"></i></span>
+            <div><div class="stat-label">Ochiq ticketlar</div><div class="stat-value">{{ counts.tickets }}</div></div>
+        </a>
+    {% endif %}
+    {% if profile.is_superadmin %}
+        <a href="{% url 'core:staff_settings' %}" class="stat-card text-reset">
+            <span class="stat-icon red"><i class="bi bi-gear"></i></span>
+            <div><div class="stat-label">Tizim sozlamalari</div><div class="stat-value"><i class="bi bi-arrow-right"></i></div></div>
+        </a>
+    {% endif %}
+</div>
+
+<div class="profile-card mt-2">
+    <h2><i class="bi bi-info-circle"></i> Rol chegaralari</h2>
+    <ul class="d-grid gap-2 small text-muted-2" style="list-style:none;padding:0;margin:0;">
+        {% if profile.is_superadmin %}
+            <li><i class="bi bi-check-circle text-red"></i> Barcha ruxsatlar, rol boshqaruvi, komissiya/limit sozlamalari, audit, kill-switch.</li>
+        {% elif profile.is_admin %}
+            <li><i class="bi bi-check-circle text-red"></i> Foydalanuvchilar, nizomlar, kategoriyalar. Superadmin rolini bera olmaysiz.</li>
+        {% elif profile.is_finance %}
+            <li><i class="bi bi-check-circle text-red"></i> Deposit/withdrawal, escrow audit, refund va payout. Rollarni o'zgartira olmaysiz.</li>
+        {% elif profile.is_moderator %}
+            <li><i class="bi bi-check-circle text-red"></i> Shikoyatlar, mute/suspend. Moliya va sozlamalarga ruxsat yo'q.</li>
+        {% elif profile.is_support %}
+            <li><i class="bi bi-check-circle text-red"></i> Ticketlar va buyurtma holati (read-only). Balansni o'zgartira olmaysiz.</li>
+        {% endif %}
+    </ul>
+</div>
+{% endblock %}

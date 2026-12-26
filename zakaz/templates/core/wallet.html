@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Hamyon — Zakaz.uz{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><i class="bi bi-wallet2"></i> Moliya</span>
+            <h1 class="page-title">Hamyon</h1>
+            <p class="page-subtitle">Balans, kiritish/yechish so'rovlari va to'liq ledger tarixi.</p>
+        </div>
+        <div class="page-actions">
+            <a href="{% url 'private:dashboard' %}" class="btn btn-outline-red"><i class="bi bi-arrow-left"></i> Boshqaruv</a>
+        </div>
+    </div>
+
+    <div class="stat-grid">
+        <div class="stat-card">
+            <span class="stat-icon red"><i class="bi bi-cash-stack"></i></span>
+            <div><div class="stat-label">Mavjud balans</div><div class="stat-value">{{ wallet.balance|floatformat:0|intcomma }} so'm</div></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon blue"><i class="bi bi-arrow-down-left-circle"></i></span>
+            <div><div class="stat-label">Kutilayotgan kiritish</div><div class="stat-value">{{ deposits|length }}</div></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon amber"><i class="bi bi-arrow-up-right-circle"></i></span>
+            <div><div class="stat-label">Kutilayotgan yechish</div><div class="stat-value">{{ withdrawals|length }}</div></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon green"><i class="bi bi-percent"></i></span>
+            <div><div class="stat-label">Platforma komissiyasi</div><div class="stat-value">{{ config.commission_rate }}%</div></div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="profile-card app-form mb-4">
+                <h2><i class="bi bi-plus-circle"></i> Pul kiritish</h2>
+                <form method="post" action="{% url 'core:deposit_create' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Miqdor (so'm)</label>
+                        <input type="number" name="amount" min="1000" step="1000" class="form-control" placeholder="1000000" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">To'lov usuli</label>
+                        <select name="method" class="form-select">
+                            <option value="card">Karta</option>
+                            <option value="bank">Bank o'tkazmasi</option>
+                            <option value="payme">Payme</option>
+                            <option value="click">Click</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Referens / izoh</label>
+                        <input type="text" name="reference" class="form-control" placeholder="Ixtiyoriy">
+                    </div>
+                    <button class="btn btn-red w-100" type="submit"><i class="bi bi-send"></i> So'rov yuborish</button>
+                </form>
+            </div>
+
+            <div class="profile-card app-form">
+                <h2><i class="bi bi-dash-circle"></i> Pul yechish</h2>
+                <p class="small text-muted-2">Limit: {{ config.withdrawal_limit|floatformat:0|intcomma }} so'm. Mablag' so'rov vaqtida muzlatiladi.</p>
+                <form method="post" action="{% url 'core:withdraw_create' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Miqdor (so'm)</label>
+                        <input type="number" name="amount" min="1000" step="1000" class="form-control" placeholder="500000" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Yechish usuli</label>
+                        <select name="method" class="form-select">
+                            <option value="card">Karta</option>
+                            <option value="bank">Bank hisobi</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Referens / izoh</label>
+                        <input type="text" name="reference" class="form-control" placeholder="Ixtiyoriy">
+                    </div>
+                    <button class="btn btn-outline-red w-100" type="submit"><i class="bi bi-arrow-up-right"></i> Yechish so'rovi</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="profile-card mb-4">
+                <h2><i class="bi bi-list-ul"></i> Ledger tarixi</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Sana</th><th>Turi</th><th>Miqdor</th><th>Balans</th><th>Izoh</th></tr></thead>
+                        <tbody>
+                        {% for entry in ledger %}
+                            <tr>
+                                <td class="small text-muted-2">{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+                                <td><span class="status-pill {% if entry.direction == 'credit' %}status-completed{% else %}status-open{% endif %}">{{ entry.get_entry_type_display }}</span></td>
+                                <td class="fw-bold">{{ entry.amount|floatformat:0|intcomma }}</td>
+                                <td>{{ entry.balance_after|floatformat:0|intcomma }}</td>
+                                <td class="small text-muted-2">{{ entry.description|default:"—" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted-2 py-4">Hali operatsiyalar yo'q.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="profile-card">
+                <h2><i class="bi bi-clock-history"></i> So'rovlar</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Turi</th><th>Miqdor</th><th>Holat</th><th>Sana</th></tr></thead>
+                        <tbody>
+                        {% for item in deposits %}
+                            <tr><td>Kiritish</td><td>{{ item.amount|floatformat:0|intcomma }}</td><td><span class="status-pill status-{{ item.status }}">{{ item.get_status_display }}</span></td><td class="small text-muted-2">{{ item.created_at|date:"d.m.Y" }}</td></tr>
+                        {% endfor %}
+                        {% for item in withdrawals %}
+                            <tr><td>Yechish</td><td>{{ item.amount|floatformat:0|intcomma }}</td><td><span class="status-pill status-{{ item.status }}">{{ item.get_status_display }}</span></td><td class="small text-muted-2">{{ item.created_at|date:"d.m.Y" }}</td></tr>
+                        {% endfor %}
+                        {% if not deposits and not withdrawals %}
+                            <tr><td colspan="4" class="text-center text-muted-2 py-4">So'rovlar yo'q.</td></tr>
+                        {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

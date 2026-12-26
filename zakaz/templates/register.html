@@ -93,7 +93,7 @@
                                     <div class="role-grid">
                                         <label class="role-option">
                                             <input type="radio" name="role" value="client" required
-                                                   {% if form_data.role != 'executor' %}checked{% endif %}>
+                                                   {% if form_data.role != 'worker' %}checked{% endif %}>
                                             <span class="role-option-body">
                                                 <i class="bi bi-bag-check"></i>
                                                 <strong>Zakaz beruvchi</strong>
@@ -101,8 +101,8 @@
                                             </span>
                                         </label>
                                         <label class="role-option">
-                                            <input type="radio" name="role" value="executor" required
-                                                   {% if form_data.role == 'executor' %}checked{% endif %}>
+                                            <input type="radio" name="role" value="worker" required
+                                                   {% if form_data.role == 'worker' %}checked{% endif %}>
                                             <span class="role-option-body">
                                                 <i class="bi bi-tools"></i>
                                                 <strong>Zakaz oluvchi</strong>

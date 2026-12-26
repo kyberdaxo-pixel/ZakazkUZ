@@ -1,0 +1,55 @@
+{% extends 'core/staff/base.html' %}
+{% block staff_content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow"><i class="bi bi-people"></i> Foydalanuvchilar</span>
+        <h1 class="page-title">Rol va holat boshqaruvi</h1>
+        <p class="page-subtitle">Rol yoki bloklash o'zgarganda foydalanuvchining eski tokenlari bekor qilinadi.</p>
+    </div>
+</div>
+
+<div class="profile-card">
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Foydalanuvchi</th><th>Rol</th><th>Holat</th><th>Amallar</th></tr></thead>
+            <tbody>
+            {% for u in users %}
+                <tr>
+                    <td>
+                        <strong>{{ u.username }}</strong>
+                        <div class="small text-muted-2">{{ u.email|default:"—" }}</div>
+                    </td>
+                    <td>
+                        <form method="post" id="user-form-{{ u.pk }}">
+                            {% csrf_token %}
+                            <input type="hidden" name="user_id" value="{{ u.pk }}">
+                            <select name="role" class="form-select form-select-sm" style="min-width:170px;">
+                                {% for value, label in roles %}
+                                    {% if user.profile.is_superadmin or value != 'superadmin' %}
+                                        <option value="{{ value }}" {% if u.profile.role == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_verified" form="user-form-{{ u.pk }}" {% if u.profile.is_verified %}checked{% endif %}>
+                            <label class="form-check-label small">Verified</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_suspended" form="user-form-{{ u.pk }}" {% if u.profile.is_suspended %}checked{% endif %}>
+                            <label class="form-check-label small">Bloklangan</label>
+                        </div>
+                    </td>
+                    <td>
+                        <button type="submit" form="user-form-{{ u.pk }}" class="btn btn-red btn-sm"><i class="bi bi-check2"></i> Saqlash</button>
+                        {% if u.profile.is_suspended %}<span class="status-pill status-rejected">Bloklangan</span>{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

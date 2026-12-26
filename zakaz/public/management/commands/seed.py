@@ -15,6 +15,8 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from core.models import EscrowHold, SystemSettings, Wallet
+
 from public.models import Message, Notification, Order, Profile, Review
 
 User = get_user_model()
@@ -25,10 +27,53 @@ SUPERUSER = {
     "email": "admin@zakaz.uz",
     "first_name": "Xalilulloh",
     "last_name": "Zakaz.uz",
-    "role": Profile.Role.CLIENT,
+    "role": Profile.Role.SUPERADMIN,
     "bio": "Zakaz.uz platformasining egasi va bosh administrator.",
     "phone": "+998 90 000 00 00",
 }
+
+STAFF_USERS = [
+    {
+        "username": "admin",
+        "password": "admin12345",
+        "email": "admin@zakaz.uz",
+        "first_name": "Admin",
+        "last_name": "Zakaz.uz",
+        "role": Profile.Role.ADMIN,
+        "bio": "Platforma administratori — foydalanuvchilar va nizomlar.",
+        "phone": "+998 90 111 11 11",
+    },
+    {
+        "username": "mod",
+        "password": "mod12345",
+        "email": "mod@zakaz.uz",
+        "first_name": "Moderator",
+        "last_name": "Zakaz.uz",
+        "role": Profile.Role.MODERATOR,
+        "bio": "Moderator — shikoyatlar va moderatsiya.",
+        "phone": "+998 90 222 22 22",
+    },
+    {
+        "username": "finance",
+        "password": "finance123",
+        "email": "finance@zakaz.uz",
+        "first_name": "Moliya",
+        "last_name": "Zakaz.uz",
+        "role": Profile.Role.FINANCE_ADMIN,
+        "bio": "Moliya administratori — to'lovlar va escrow.",
+        "phone": "+998 90 333 33 33",
+    },
+    {
+        "username": "support",
+        "password": "support123",
+        "email": "support@zakaz.uz",
+        "first_name": "Qo'llab-quvvatlash",
+        "last_name": "Zakaz.uz",
+        "role": Profile.Role.SUPPORT_AGENT,
+        "bio": "Qo'llab-quvvatlash agenti — ticketlar va yordam.",
+        "phone": "+998 90 444 44 44",
+    },
+]
 
 DEMO_USERS = [
     {
@@ -59,7 +104,7 @@ DEMO_USERS = [
         "email": "jasur@example.uz",
         "first_name": "Jasur",
         "last_name": "Tursunov",
-        "role": Profile.Role.EXECUTOR,
+        "role": Profile.Role.WORKER,
         "bio": "Python/Django dasturchisi. 5+ yillik tajriba: CRM, ERP, "
         "API va avtomatlashtirish tizimlari.",
         "phone": "+998 94 456 78 90",
@@ -70,7 +115,7 @@ DEMO_USERS = [
         "email": "malika@example.uz",
         "first_name": "Malika",
         "last_name": "Rahimova",
-        "role": Profile.Role.EXECUTOR,
+        "role": Profile.Role.WORKER,
         "bio": "UI/UX dizayner va frontend mutaxassis. Figma, React va "
         "zamonaviy brend-identifikatsiya.",
         "phone": "+998 95 567 89 01",
@@ -81,7 +126,7 @@ DEMO_USERS = [
         "email": "nilufar@example.uz",
         "first_name": "Nilufar",
         "last_name": "Yusupova",
-        "role": Profile.Role.EXECUTOR,
+        "role": Profile.Role.WORKER,
         "bio": "SEO va raqamli marketing mutaxassisi. Organik o'sish, "
         "kontent strategiyasi va analitika.",
         "phone": "+998 97 678 90 12",
@@ -241,8 +286,11 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(self.style.MIGRATE_HEADING("Seed boshlandi..."))
 
+        self._create_settings()
         self._create_users()
+        self._create_wallets()
         self._create_orders()
+        self._create_escrows()
         self._create_reviews()
         self._create_messages()
         self._create_notifications()
@@ -252,8 +300,14 @@ class Command(BaseCommand):
         self._print_credentials()
 
     # ------------------------------------------------------------------
+    def _create_settings(self):
+        settings = SystemSettings.load()
+        self.stdout.write(
+            f"  • Tizim sozlamalari: komissiya {settings.commission_rate}%"
+        )
+
     def _create_users(self):
-        users = [SUPERUSER] + DEMO_USERS
+        users = [SUPERUSER] + STAFF_USERS + DEMO_USERS
 
         for data in users:
             user, created = User.objects.update_or_create(
@@ -281,6 +335,28 @@ class Command(BaseCommand):
 
             status = "yaratildi" if created else "yangilandi"
             self.stdout.write(f"  • {user.username} — {status}")
+
+    def _create_wallets(self):
+        for user in User.objects.all():
+            Wallet.objects.get_or_create(user=user)
+
+    def _create_escrows(self):
+        """Jarayondagi zakazlar uchun escrow band qilamiz."""
+        rate = SystemSettings.load().commission_rate
+        for order in Order.objects.filter(
+            status=Order.Status.IN_PROGRESS, executor__isnull=False
+        ).exclude(escrow__isnull=False):
+            amount = order.price
+            commission = (amount * rate / Decimal("100")).quantize(Decimal("1"))
+            EscrowHold.objects.create(
+                order=order,
+                client=order.client,
+                worker=order.executor,
+                amount=amount,
+                commission_rate=rate,
+                commission_amount=commission,
+                status=EscrowHold.Status.HELD,
+            )
 
     def _create_orders(self):
         now = timezone.now()
@@ -354,7 +430,7 @@ class Command(BaseCommand):
 
     def _recalculate_ratings(self):
         for profile in Profile.objects.filter(
-            role=Profile.Role.EXECUTOR
+            role=Profile.Role.WORKER
         ):
             profile.recalculate_rating()
 
@@ -368,7 +444,7 @@ class Command(BaseCommand):
                 f"  SUPERUSER : {SUPERUSER['username']} / {SUPERUSER['password']}"
             )
         )
-        for user in DEMO_USERS:
+        for user in STAFF_USERS + DEMO_USERS:
             self.stdout.write(
                 f"  {user['username']:<10}: {user['password']:<12} "
                 f"({user['role']})"

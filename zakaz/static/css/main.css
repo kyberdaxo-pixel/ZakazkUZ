@@ -3011,3 +3011,418 @@ main {
 .btn .bi {
     font-size: 1.02em;
 }
+
+/* ==========================================================================
+   Staff panel
+   ========================================================================== */
+.staff-shell {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.staff-sidebar {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    position: sticky;
+    top: 92px;
+}
+
+.staff-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+}
+
+.staff-user strong {
+    display: block;
+    font-size: .92rem;
+}
+
+.staff-user small {
+    color: var(--muted);
+    font-size: .76rem;
+}
+
+.staff-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.staff-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: .88rem;
+    transition: background .18s ease, color .18s ease;
+}
+
+.staff-nav a:hover {
+    background: var(--red-50);
+    color: var(--red-700);
+}
+
+.staff-back {
+    display: block;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: .84rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.staff-back:hover {
+    color: var(--red-700);
+}
+
+.staff-main {
+    min-width: 0;
+}
+
+@media (max-width: 991px) {
+    .staff-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .staff-sidebar {
+        position: static;
+    }
+
+    .staff-nav {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+}
+
+/* ==========================================================================
+   Holat yorliqlari (status pills)
+   ========================================================================== */
+.status-pending,
+.status-open {
+    background: #f4f4f5;
+    color: #18181b;
+    border-color: #e4e4e7;
+}
+
+.status-in_progress,
+.status-delivered,
+.status-held,
+.status-reviewing,
+.status-under_review {
+    background: #e4e4e7;
+    color: #18181b;
+    border-color: #d4d4d8;
+}
+
+.status-completed,
+.status-approved,
+.status-resolved,
+.status-released {
+    background: #18181b;
+    color: #fff;
+    border-color: #18181b;
+}
+
+.status-rejected,
+.status-dismissed,
+.status-cancelled {
+    background: #fafafa;
+    color: #71717a;
+    border-color: #e4e4e7;
+}
+
+.status-disputed,
+.status-split {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+}
+
+/* ==========================================================================
+   Oq-qora (monochrome) tema
+   ========================================================================== */
+:root {
+    --red-50: #f4f4f5;
+    --red-100: #e4e4e7;
+    --red-200: #d4d4d8;
+    --red-300: #a1a1aa;
+    --red-400: #71717a;
+    --red-500: #52525b;
+    --red-600: #18181b;
+    --red-700: #09090b;
+    --red-800: #000000;
+    --red-900: #000000;
+    --red-950: #000000;
+    --bs-primary: #18181b;
+    --bs-primary-rgb: 24, 24, 27;
+    --bs-link-color: #18181b;
+    --bs-link-hover-color: #000000;
+}
+
+.text-red {
+    color: #18181b !important;
+}
+
+.bg-red {
+    background: #18181b !important;
+}
+
+.bg-red-soft {
+    background: #f4f4f5 !important;
+}
+
+.border-red {
+    border-color: #e4e4e7 !important;
+}
+
+.btn-red {
+    background: linear-gradient(135deg, #27272a, #000000);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+.btn-red:hover,
+.btn-red:focus {
+    background: #000000;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.24);
+}
+
+.btn-outline-red {
+    background: #fff;
+    color: #18181b !important;
+    border-color: #d4d4d8;
+}
+
+.btn-outline-red:hover {
+    background: #f4f4f5;
+    border-color: #18181b;
+    color: #000 !important;
+}
+
+.brand-mark {
+    background: linear-gradient(135deg, #3f3f46, #000000);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+}
+
+.brand-text span {
+    color: #18181b;
+}
+
+.eyebrow {
+    color: #18181b;
+    background: #f4f4f5;
+    border-color: #e4e4e7;
+}
+
+.hero {
+    background:
+        radial-gradient(900px 420px at 85% 10%, rgba(255, 255, 255, 0.09), transparent 60%),
+        radial-gradient(700px 380px at 5% 90%, rgba(255, 255, 255, 0.05), transparent 60%),
+        linear-gradient(135deg, #09090b 0%, #18181b 45%, #27272a 100%);
+}
+
+.hero::after {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.08), transparent 65%);
+}
+
+.hero-badge {
+    color: #e4e4e7;
+}
+
+.hero-badge i {
+    color: #fff;
+}
+
+.text-gradient {
+    background: linear-gradient(100deg, #ffffff 0%, #a1a1aa 50%, #ffffff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.feature-icon {
+    background: #f4f4f5;
+    color: #18181b;
+    border-color: #e4e4e7;
+}
+
+.step-icon {
+    background: #18181b;
+}
+
+.stat-icon.red,
+.stat-icon.blue,
+.stat-icon.green,
+.stat-icon.amber {
+    background: #f4f4f5;
+    color: #18181b;
+}
+
+.rating-stars {
+    color: #18181b;
+}
+
+.rating-stars .bi-star {
+    color: #d4d4d8;
+}
+
+.float-card-icon {
+    background: #f4f4f5;
+    color: #18181b;
+}
+
+.float-card-2 .float-card-icon {
+    background: #18181b;
+    color: #fff;
+}
+
+.live-dot {
+    color: #e4e4e7;
+}
+
+.live-dot::before {
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18);
+}
+
+.glass-progress span {
+    background: linear-gradient(90deg, #a1a1aa, #ffffff);
+}
+
+.cta-band {
+    background:
+        radial-gradient(600px 240px at 90% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+        linear-gradient(120deg, #18181b, #000000);
+}
+
+.cta-band::after {
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.auth-aside {
+    background:
+        radial-gradient(500px 300px at 90% 10%, rgba(255, 255, 255, 0.08), transparent 60%),
+        linear-gradient(150deg, #18181b 0%, #000000 100%);
+}
+
+.auth-aside .brand-mark {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.auth-aside .brand-text span {
+    color: #a1a1aa !important;
+}
+
+.auth-list i {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.profile-cover {
+    background:
+        radial-gradient(600px 260px at 85% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
+        linear-gradient(120deg, #18181b, #000000);
+}
+
+.profile-role {
+    color: #e4e4e7;
+}
+
+.review-box {
+    background: #f4f4f5;
+    border-color: #e4e4e7;
+}
+
+.notif-icon {
+    background: #f4f4f5;
+    color: #18181b;
+}
+
+.notif-item.unread {
+    border-left-color: #18181b;
+    background: linear-gradient(90deg, #f4f4f5, #fff 40%);
+}
+
+.notif-new {
+    color: #18181b;
+    background: #f4f4f5;
+    border-color: #e4e4e7;
+}
+
+.app-toast {
+    border-left-color: #18181b;
+}
+
+.app-toast .toast-icon {
+    color: #18181b;
+}
+
+.app-toast-success,
+.app-toast-error,
+.app-toast-warning,
+.app-toast-info {
+    border-left-color: #18181b;
+}
+
+.app-toast-success .toast-icon,
+.app-toast-error .toast-icon,
+.app-toast-warning .toast-icon,
+.app-toast-info .toast-icon {
+    color: #18181b;
+}
+
+.pagination .active .page-link {
+    background: #18181b;
+    border-color: #18181b;
+}
+
+.faq-item summary i {
+    color: #18181b;
+}
+
+.site-footer {
+    background: #09090b;
+}
+
+.site-footer::before {
+    background: linear-gradient(90deg, transparent, #ffffff, #71717a, transparent);
+}
+
+.site-footer::after {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.06), transparent 65%);
+}
+
+.footer-credit {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.footer-credit::before {
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+
+.socials a:hover {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+}
+
+.footer-links a:hover {
+    color: #fff;
+}
+
+.footer-contact i {
+    color: #a1a1aa;
+}

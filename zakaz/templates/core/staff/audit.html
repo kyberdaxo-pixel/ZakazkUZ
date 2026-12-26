@@ -1,0 +1,37 @@
+{% extends 'core/staff/base.html' %}
+{% block staff_content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow"><i class="bi bi-journal-text"></i> Superadmin</span>
+        <h1 class="page-title">Audit log</h1>
+        <p class="page-subtitle">Har bir admin/superadmin amali hash-chain bilan yoziladi.</p>
+    </div>
+    <span class="status-pill {% if chain_valid %}status-completed{% else %}status-rejected{% endif %}">
+        <i class="bi {% if chain_valid %}bi-shield-check{% else %}bi-shield-x{% endif %}"></i>
+        {% if chain_valid %}Hash-chain haqiqiy{% else %}Hash-chain buzilgan{% endif %}
+    </span>
+</div>
+
+<div class="profile-card">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>Sana</th><th>Kim</th><th>Amal</th><th>Obyekt</th><th>IP</th><th>Metadata</th></tr></thead>
+            <tbody>
+            {% for log in logs %}
+                <tr>
+                    <td>{{ log.pk }}</td>
+                    <td class="small text-muted-2">{{ log.created_at|date:"d.m.Y H:i:s" }}</td>
+                    <td>{{ log.actor.username|default:"—" }}</td>
+                    <td><span class="status-pill status-open">{{ log.action }}</span></td>
+                    <td class="small">{{ log.target_type }} #{{ log.target_id }}</td>
+                    <td class="small text-muted-2">{{ log.ip_address|default:"—" }}</td>
+                    <td class="small text-muted-2">{{ log.metadata }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7" class="text-center text-muted-2 py-4">Audit yozuvlari yo'q.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

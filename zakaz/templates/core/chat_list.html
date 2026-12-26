@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Xabarlar — Zakaz.uz{% endblock %}
+{% block content %}
+<div class="container py-5">
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><i class="bi bi-chat-dots"></i> Xabarlar</span>
+            <h1 class="page-title">Shaxsiy chatlar</h1>
+            <p class="page-subtitle">Har bir chat faqat siz va uning ishtirokchisi o'rtasida. Boshqalar ko'ra olmaydi.</p>
+        </div>
+    </div>
+
+    <div class="notif-list">
+        {% for chat in chats %}
+            <a href="{% url 'core:chat_detail' chat.other.username %}" class="notif-item {% if chat.unread %}unread{% endif %} text-reset">
+                {% if chat.other.profile.avatar %}
+                    <img class="avatar avatar-md" src="{{ chat.other.profile.avatar.url }}" alt="{{ chat.other.username }}">
+                {% else %}
+                    <span class="avatar avatar-md">{{ chat.other.profile.initials }}</span>
+                {% endif %}
+                <div class="notif-body">
+                    <p class="mb-1 fw-bold">{{ chat.other.get_full_name|default:chat.other.username }}</p>
+                    <small>{{ chat.last.text|truncatechars:70|default:"Hali xabar yo'q" }}</small>
+                </div>
+                {% if chat.unread %}
+                    <span class="notif-new">{{ chat.unread }} yangi</span>
+                {% endif %}
+                <i class="bi bi-chevron-right text-muted-2"></i>
+            </a>
+        {% empty %}
+            <div class="empty-state">
+                <div class="empty-icon"><i class="bi bi-chat-square-text"></i></div>
+                <h3>Hali chatlar yo'q</h3>
+                <p>Ijrochi yoki mijoz profiliga o'tib, "Xabar yozish" tugmasini bosing.</p>
+                <a href="{% url 'public:landing' %}#executors" class="btn btn-red">Ijrochilarni ko'rish</a>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

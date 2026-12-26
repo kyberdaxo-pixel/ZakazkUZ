@@ -5,8 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.shortcuts import redirect, render
 
 from public.models import Notification, Order, Profile
 from public.views import notify
@@ -38,13 +37,17 @@ def dashboard(request):
             Q(status=Order.Status.OPEN) | Q(executor=request.user)
         )
 
+    from core.models import Wallet
+
     stats = {
         "open": orders.filter(status=Order.Status.OPEN).count(),
         "in_progress": orders.filter(status=Order.Status.IN_PROGRESS).count(),
         "completed": orders.filter(status=Order.Status.COMPLETED).count(),
+        "disputed": orders.filter(status=Order.Status.DISPUTED).count(),
         "unread": Notification.objects.filter(
             user=request.user, read=False
         ).count(),
+        "balance": Wallet.objects.get_or_create(user=request.user)[0].balance,
     }
 
     # Filtrlash
@@ -128,7 +131,7 @@ def create_order(request):
         return redirect("private:dashboard")
 
     executors = (
-        Profile.objects.filter(role=Profile.Role.EXECUTOR)
+        Profile.objects.filter(role=Profile.Role.WORKER)
         .select_related("user")
         .order_by("-rating", "user__username")
     )
@@ -157,7 +160,7 @@ def create_order(request):
                 if executor_username:
                     executor = (
                         Profile.objects.filter(
-                            role=Profile.Role.EXECUTOR,
+                            role=Profile.Role.WORKER,
                             user__username=executor_username,
                         )
                         .select_related("user")
@@ -204,80 +207,6 @@ def create_order(request):
         },
     }
     return render(request, "order_create.html", context)
-
-
-@require_POST
-@login_required
-def order_accept(request, pk):
-    """Ijrochi zakazni qabul qiladi."""
-    order = get_object_or_404(Order, pk=pk)
-    profile = get_profile(request.user)
-
-    if not profile.is_executor:
-        messages.error(request, "Faqat ijrochilar zakaz qabul qila oladi.")
-    elif order.status != Order.Status.OPEN or order.executor_id:
-        messages.error(request, "Bu zakaz allaqachon band yoki yopiq.")
-    else:
-        order.executor = request.user
-        order.status = Order.Status.IN_PROGRESS
-        order.save(update_fields=["executor", "status", "updated_at"])
-        notify(
-            order.client,
-            f'Zakazingiz "{order.title}" qabul qilindi. '
-            f"Ijrochi: {request.user.username}",
-            f"/private/order/{order.pk}/",
-        )
-        messages.success(request, "Zakaz sizga biriktirildi.")
-        return redirect("private:order_detail", pk=order.pk)
-
-    return redirect("private:dashboard")
-
-
-@require_POST
-@login_required
-def order_reject(request, pk):
-    """Ijrochi oldingiz zakazni rad etadi."""
-    order = get_object_or_404(Order, pk=pk)
-
-    if request.user != order.executor:
-        messages.error(request, "Faqat tayinlangan ijrochi rad eta oladi.")
-    elif order.status != Order.Status.IN_PROGRESS:
-        messages.error(request, "Faqat jarayondagi zakazni rad etish mumkin.")
-    else:
-        order.executor = None
-        order.status = Order.Status.OPEN
-        order.save(update_fields=["executor", "status", "updated_at"])
-        notify(
-            order.client,
-            f'Zakaz "{order.title}" ijrochi tomonidan rad etildi va qayta ochildi.',
-            f"/private/order/{order.pk}/",
-        )
-        messages.success(request, "Zakaz rad etildi va ochiq holatga qaytdi.")
-
-    return redirect("private:dashboard")
-
-
-@require_POST
-@login_required
-def order_complete(request, pk):
-    """Ijrochi zakazni yakunlaydi."""
-    order = get_object_or_404(Order, pk=pk)
-
-    if request.user != order.executor:
-        messages.error(request, "Faqat tayinlangan ijrochi yakunlay oladi.")
-    elif order.status != Order.Status.IN_PROGRESS:
-        messages.error(request, "Faqat jarayondagi zakazni yakunlash mumkin.")
-    else:
-        order.status = Order.Status.COMPLETED
-        order.save(update_fields=["status", "updated_at"])
-        notify(
-            order.client,
-            f'Zakaz "{order.title}" bajarildi! Baho berishingiz mumkin.',
-            f"/private/order/{order.pk}/",
-        )
-        messages.success(request, "Zakaz yakunlandi. Mijozga xabar yuborildi.")
-
-    return redirect("private:order_detail", pk=order.pk)
 
 
 @login_required

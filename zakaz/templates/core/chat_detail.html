@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}{{ other.username }} bilan chat — Zakaz.uz{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width: 860px;">
+    <div class="page-head">
+        <div class="d-flex align-items-center gap-3">
+            {% if other.profile.avatar %}
+                <img class="avatar avatar-lg" src="{{ other.profile.avatar.url }}" alt="{{ other.username }}">
+            {% else %}
+                <span class="avatar avatar-lg">{{ other.profile.initials }}</span>
+            {% endif %}
+            <div>
+                <h1 class="page-title mb-0">{{ other.get_full_name|default:other.username }}</h1>
+                <span class="small text-muted-2">@{{ other.username }} • {{ other.profile.get_role_display }}</span>
+            </div>
+        </div>
+        <div class="page-actions">
+            <a href="{% url 'core:chat_list' %}" class="btn btn-outline-red btn-sm"><i class="bi bi-arrow-left"></i> Chatlar</a>
+        </div>
+    </div>
+
+    <div class="chat-card">
+        <div class="chat-head">
+            <h3><i class="bi bi-lock"></i> Yopiq chat</h3>
+            <span class="small text-muted-2">Faqat siz va {{ other.username }}</span>
+        </div>
+        <div class="chat-box" id="chatBox">
+            {% for msg in chat_messages %}
+                <div class="chat-row {% if msg.sender == user %}mine{% endif %}">
+                    <span class="avatar avatar-sm">{{ msg.sender.profile.initials }}</span>
+                    <div>
+                        <div class="chat-bubble">
+                            <p>{{ msg.text }}</p>
+                            <div class="chat-meta"><span>{{ msg.sender.username }}</span><span>·</span><span>{{ msg.created_at|date:"H:i d.m.Y" }}</span></div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="chat-empty"><i class="bi bi-chat-square-dots"></i>Hali xabar yo'q. Birinchi bo'lib yozing!</div>
+            {% endfor %}
+        </div>
+        <form method="post" class="chat-form">
+            {% csrf_token %}
+            <div class="input-group">
+                <input type="text" name="text" class="form-control" placeholder="Xabar yozing..." maxlength="2000" required autocomplete="off">
+                <button type="submit" class="btn btn-red"><i class="bi bi-send"></i> Yuborish</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
